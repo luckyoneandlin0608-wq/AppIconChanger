@@ -1149,21 +1149,19 @@ internal static class Program
 
     private static string ReadShortcutString(string shortcutPath, string propertyName)
     {
-        object shell = null;
-        object shortcut = null;
-        try
+        NativeShellLinkData data = NativeShellLinkService.Read(shortcutPath);
+        if (string.Equals(propertyName, "TargetPath", StringComparison.OrdinalIgnoreCase))
         {
-            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
-            if (shellType == null) throw new InvalidOperationException("WScript.Shell is unavailable.");
-            shell = Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            return shortcut.GetType().InvokeMember(propertyName, BindingFlags.GetProperty, null, shortcut, null) as string ?? string.Empty;
+            return data.TargetPath;
         }
-        finally
+        if (string.Equals(propertyName, "Arguments", StringComparison.OrdinalIgnoreCase))
         {
-            if (shortcut != null && Marshal.IsComObject(shortcut)) Marshal.FinalReleaseComObject(shortcut);
-            if (shell != null && Marshal.IsComObject(shell)) Marshal.FinalReleaseComObject(shell);
+            return data.Arguments;
         }
+        if (string.Equals(propertyName, "WorkingDirectory", StringComparison.OrdinalIgnoreCase)) return data.WorkingDirectory;
+        if (string.Equals(propertyName, "IconLocation", StringComparison.OrdinalIgnoreCase)) return data.IconLocation;
+        if (string.Equals(propertyName, "Description", StringComparison.OrdinalIgnoreCase)) return data.Description;
+        throw new ArgumentException("Unsupported shortcut property: " + propertyName, "propertyName");
     }
 
     private static string CaptureUninstallRegistryState()

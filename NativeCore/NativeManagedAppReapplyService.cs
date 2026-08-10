@@ -156,26 +156,7 @@ internal static class NativeManagedAppReapplyService
 
     private static void CreateTestShortcut(string shortcutPath, string targetPath)
     {
-        object shell = null;
-        object shortcut = null;
-        try
-        {
-            System.Type shellType = System.Type.GetTypeFromProgID("WScript.Shell");
-            if (shellType == null)
-            {
-                throw new System.InvalidOperationException("Windows Shortcut COM service is unavailable.");
-            }
-            shell = System.Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            shortcut.GetType().InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { targetPath });
-            shortcut.GetType().InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { targetPath + ",0" });
-            shortcut.GetType().InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);
-        }
-        finally
-        {
-            ReleaseComObject(shortcut);
-            ReleaseComObject(shell);
-        }
+        NativeShellLinkService.CreateOrReplace(shortcutPath, targetPath, string.Empty, string.Empty, string.Empty, targetPath + ",0");
     }
 
     private static void ReleaseComObject(object value)

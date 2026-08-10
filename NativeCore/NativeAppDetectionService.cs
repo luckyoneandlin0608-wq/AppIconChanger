@@ -347,30 +347,13 @@ internal static class NativeAppDetectionService
 
     private static NativeShortcutData ReadShortcut(string shortcutPath)
     {
-        object shell = null;
-        object shortcut = null;
-        try
-        {
-            System.Type shellType = System.Type.GetTypeFromProgID("WScript.Shell");
-            if (shellType == null)
-            {
-                throw new System.InvalidOperationException("Windows Shortcut COM service is unavailable.");
-            }
-            shell = System.Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            System.Type shortcutType = shortcut.GetType();
-            NativeShortcutData data = new NativeShortcutData();
-            data.TargetPath = shortcutType.InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string ?? string.Empty;
-            data.Arguments = shortcutType.InvokeMember("Arguments", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string ?? string.Empty;
-            data.WorkingDirectory = shortcutType.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string ?? string.Empty;
-            data.IconLocation = shortcutType.InvokeMember("IconLocation", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string ?? string.Empty;
-            return data;
-        }
-        finally
-        {
-            ReleaseComObject(shortcut);
-            ReleaseComObject(shell);
-        }
+        NativeShellLinkData link = NativeShellLinkService.Read(shortcutPath);
+        NativeShortcutData data = new NativeShortcutData();
+        data.TargetPath = link.TargetPath;
+        data.Arguments = link.Arguments;
+        data.WorkingDirectory = link.WorkingDirectory;
+        data.IconLocation = link.IconLocation;
+        return data;
     }
 
     private static bool TryResolvePwa(NativeShortcutData shortcut, out string appKind, out string backupRoot)
@@ -880,34 +863,7 @@ internal static class NativeAppDetectionService
 
     private static void CreateShortcut(string shortcutPath, string targetPath, string arguments, string workingDirectory, string iconLocation)
     {
-        object shell = null;
-        object shortcut = null;
-        try
-        {
-            System.Type shellType = System.Type.GetTypeFromProgID("WScript.Shell");
-            shell = System.Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            System.Type shortcutType = shortcut.GetType();
-            shortcutType.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { targetPath });
-            if (!string.IsNullOrWhiteSpace(arguments))
-            {
-                shortcutType.InvokeMember("Arguments", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { arguments });
-            }
-            if (!string.IsNullOrWhiteSpace(workingDirectory))
-            {
-                shortcutType.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { workingDirectory });
-            }
-            if (!string.IsNullOrWhiteSpace(iconLocation))
-            {
-                shortcutType.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { iconLocation });
-            }
-            shortcutType.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);
-        }
-        finally
-        {
-            ReleaseComObject(shortcut);
-            ReleaseComObject(shell);
-        }
+        NativeShellLinkService.CreateOrReplace(shortcutPath, targetPath, arguments, workingDirectory, string.Empty, iconLocation);
     }
 
     private static string NormalizeExistingFile(string path)

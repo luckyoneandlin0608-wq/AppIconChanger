@@ -106,6 +106,9 @@
     <Compile Include="..\NativeCore\NativeSelfIconUpdaterService.cs">
       <Link>NativeCore\NativeSelfIconUpdaterService.cs</Link>
     </Compile>
+    <Compile Include="..\NativeCore\NativeShellLinkService.cs">
+      <Link>NativeCore\NativeShellLinkService.cs</Link>
+    </Compile>
     <Compile Include="..\NativeCore\NativeShortcutService.cs">
       <Link>NativeCore\NativeShortcutService.cs</Link>
     </Compile>

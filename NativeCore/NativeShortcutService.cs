@@ -491,21 +491,8 @@ internal static class NativeShortcutService
 
     private static string ReadShortcutTargetPath(string shortcutPath)
     {
-        object shell = null;
-        object shortcut = null;
-        try
-        {
-            System.Type shellType = System.Type.GetTypeFromProgID("WScript.Shell");
-            shell = System.Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            string target = shortcut.GetType().InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string;
-            return string.IsNullOrWhiteSpace(target) ? string.Empty : System.Environment.ExpandEnvironmentVariables(target);
-        }
-        finally
-        {
-            ReleaseComObject(shortcut);
-            ReleaseComObject(shell);
-        }
+        string target = NativeShellLinkService.Read(shortcutPath).TargetPath;
+        return string.IsNullOrWhiteSpace(target) ? string.Empty : System.Environment.ExpandEnvironmentVariables(target);
     }
 
     private static string EmptyToNone(string value)
@@ -797,94 +784,22 @@ internal static class NativeShortcutService
 
     private static string SetShortcutIcon(string shortcutPath, string iconPath)
     {
-        object shell = null;
-        object shortcut = null;
-        try
-        {
-            System.Type shellType = System.Type.GetTypeFromProgID("WScript.Shell");
-            if (shellType == null)
-            {
-                throw new System.InvalidOperationException("Windows Shortcut COM service is unavailable.");
-            }
-            shell = System.Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            System.Type shortcutType = shortcut.GetType();
-            string previous = shortcutType.InvokeMember("IconLocation", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string;
-            shortcutType.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { iconPath + ",0" });
-            shortcutType.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);
-            return previous ?? string.Empty;
-        }
-        finally
-        {
-            ReleaseComObject(shortcut);
-            ReleaseComObject(shell);
-        }
+        return NativeShellLinkService.SetIconLocation(shortcutPath, iconPath + ",0");
     }
 
     private static void SetShortcutIconRaw(string shortcutPath, string iconLocation)
     {
-        object shell = null;
-        object shortcut = null;
-        try
-        {
-            System.Type shellType = System.Type.GetTypeFromProgID("WScript.Shell");
-            shell = System.Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            System.Type shortcutType = shortcut.GetType();
-            shortcutType.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { iconLocation ?? string.Empty });
-            shortcutType.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);
-        }
-        finally
-        {
-            ReleaseComObject(shortcut);
-            ReleaseComObject(shell);
-        }
+        NativeShellLinkService.SetIconLocation(shortcutPath, iconLocation ?? string.Empty);
     }
 
     private static void CreateTestShortcut(string shortcutPath, string targetPath)
     {
-        object shell = null;
-        object shortcut = null;
-        try
-        {
-            System.Type shellType = System.Type.GetTypeFromProgID("WScript.Shell");
-            if (shellType == null)
-            {
-                throw new System.InvalidOperationException("Windows Shortcut COM service is unavailable.");
-            }
-            shell = System.Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            System.Type shortcutType = shortcut.GetType();
-            shortcutType.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { targetPath });
-            shortcutType.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);
-        }
-        finally
-        {
-            ReleaseComObject(shortcut);
-            ReleaseComObject(shell);
-        }
+        NativeShellLinkService.CreateOrReplace(shortcutPath, targetPath, string.Empty, string.Empty, string.Empty, string.Empty);
     }
 
     private static string ReadShortcutIconLocation(string shortcutPath)
     {
-        object shell = null;
-        object shortcut = null;
-        try
-        {
-            System.Type shellType = System.Type.GetTypeFromProgID("WScript.Shell");
-            if (shellType == null)
-            {
-                throw new System.InvalidOperationException("Windows Shortcut COM service is unavailable.");
-            }
-            shell = System.Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            return shortcut.GetType().InvokeMember("IconLocation", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string ?? string.Empty;
-        }
-        finally
-        {
-            ReleaseComObject(shortcut);
-            ReleaseComObject(shell);
-        }
+        return NativeShellLinkService.Read(shortcutPath).IconLocation;
     }
 
     private static bool RefreshShellIconCache()

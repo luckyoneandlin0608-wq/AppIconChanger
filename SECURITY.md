@@ -22,3 +22,5 @@ Include:
 AppIconChanger intentionally refuses to bypass Windows ACLs, Authenticode checks, WindowsApps ownership, UWP/MSIX package protection, or protected system-file controls. A report that requires disabling these boundaries should be described as a feature proposal, not a vulnerability fix.
 
 Never commit signing certificates, private keys, GitHub tokens, Partner Center credentials, or unredacted field-evidence packages.
+
+An unsigned SmartScreen unknown-publisher prompt is a reputation warning. A Microsoft Defender malware or potentially unwanted application detection is a separate security event: do not disable Defender or create an exclusion. Preserve the detection name, affected file SHA256, build commit, and Windows security intelligence version, then use the private reporting flow.

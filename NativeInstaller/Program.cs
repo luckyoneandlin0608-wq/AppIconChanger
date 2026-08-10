@@ -665,34 +665,7 @@ internal static class Program
 
     private static void CreateShortcut(string shortcutPath, string targetPath, string workingDirectory, string description, string arguments)
     {
-        object shell = null;
-        object shortcut = null;
-
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(shortcutPath));
-            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
-            shell = Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            Type shortcutType = shortcut.GetType();
-            shortcutType.InvokeMember("TargetPath", BindingFlags.SetProperty, null, shortcut, new object[] { targetPath });
-            shortcutType.InvokeMember("Arguments", BindingFlags.SetProperty, null, shortcut, new object[] { arguments ?? "" });
-            shortcutType.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, shortcut, new object[] { workingDirectory });
-            shortcutType.InvokeMember("Description", BindingFlags.SetProperty, null, shortcut, new object[] { description });
-            shortcutType.InvokeMember("IconLocation", BindingFlags.SetProperty, null, shortcut, new object[] { targetPath + ",0" });
-            shortcutType.InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);
-        }
-        finally
-        {
-            if (shortcut != null && Marshal.IsComObject(shortcut))
-            {
-                Marshal.FinalReleaseComObject(shortcut);
-            }
-            if (shell != null && Marshal.IsComObject(shell))
-            {
-                Marshal.FinalReleaseComObject(shell);
-            }
-        }
+        NativeShellLinkService.CreateOrReplace(shortcutPath, targetPath, arguments, workingDirectory, description, targetPath + ",0");
     }
 
     private static void DeleteShortcut(string shortcutPath)

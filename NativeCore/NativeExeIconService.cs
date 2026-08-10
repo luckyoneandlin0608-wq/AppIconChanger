@@ -1415,26 +1415,7 @@ internal static class NativeExeIconService
 
     private static void CreateTestShortcut(string shortcutPath, string targetPath, string arguments, string workingDirectory, string iconLocation)
     {
-        object shell = null;
-        object shortcut = null;
-        try
-        {
-            System.Type shellType = System.Type.GetTypeFromProgID("WScript.Shell");
-            if (shellType == null) throw new System.InvalidOperationException("Windows Shortcut COM service is unavailable.");
-            shell = System.Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            System.Type shortcutType = shortcut.GetType();
-            shortcutType.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { targetPath });
-            shortcutType.InvokeMember("Arguments", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { arguments ?? string.Empty });
-            shortcutType.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { workingDirectory ?? string.Empty });
-            shortcutType.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { iconLocation ?? string.Empty });
-            shortcutType.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);
-        }
-        finally
-        {
-            if (shortcut != null && System.Runtime.InteropServices.Marshal.IsComObject(shortcut)) System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shortcut);
-            if (shell != null && System.Runtime.InteropServices.Marshal.IsComObject(shell)) System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell);
-        }
+        NativeShellLinkService.CreateOrReplace(shortcutPath, targetPath, arguments, workingDirectory, string.Empty, iconLocation);
     }
 
     private static string HashFile(string path)

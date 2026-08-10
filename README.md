@@ -9,6 +9,8 @@ AppIconChanger is a native Windows utility for changing application icons while 
 
 > **Beta status:** the project is suitable for testing and development. Current GitHub binaries are unsigned, so Windows SmartScreen may show an unknown-publisher warning. A successful local build is not the same as Microsoft Store submission approval.
 
+SmartScreen reputation warnings and Microsoft Defender malware detections are different. If Defender reports a malware or potentially unwanted application detection, do not disable protection or add an exclusion. Keep the detection details and file SHA256, then report it through the security process so the build can be investigated or submitted to Microsoft as a suspected false positive.
+
 ## Download
 
 Unsigned beta installers are available on [GitHub Releases](https://github.com/luckyoneandlin0608-wq/AppIconChanger/releases). Extract the downloaded ZIP completely before running `AppIconChangerSetup.exe`, and compare its SHA256 value with the release checksum file.
@@ -16,6 +18,7 @@ Unsigned beta installers are available on [GitHub Releases](https://github.com/l
 ## Features
 
 - Change a regular Windows shortcut (`.lnk`) without modifying the application.
+- Read and write shortcut metadata through the Unicode Windows Shell Link API, including paths that contain Chinese or Japanese characters.
 - Patch standard Windows EXE group-icon resources for taskbar and Alt+Tab icons.
 - Synchronize supported runtime icon assets for Flutter and common desktop layouts.
 - Detect and update dedicated Chrome/Edge PWA icon sources without patching the shared browser executable.

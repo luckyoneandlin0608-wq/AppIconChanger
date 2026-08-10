@@ -5248,17 +5248,12 @@ internal sealed class NativeMainForm : Form
             return null;
         }
 
-        object shell = null;
-        object shortcut = null;
         try
         {
-            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
-            shell = Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path });
-            Type shortcutType = shortcut.GetType();
-            string target = shortcutType.InvokeMember("TargetPath", BindingFlags.GetProperty, null, shortcut, null) as string;
-            string arguments = shortcutType.InvokeMember("Arguments", BindingFlags.GetProperty, null, shortcut, null) as string;
-            string workingDirectory = shortcutType.InvokeMember("WorkingDirectory", BindingFlags.GetProperty, null, shortcut, null) as string;
+            NativeShellLinkData link = NativeShellLinkService.Read(path);
+            string target = link.TargetPath;
+            string arguments = link.Arguments;
+            string workingDirectory = link.WorkingDirectory;
             target = Environment.ExpandEnvironmentVariables(target ?? string.Empty);
             if (!string.Equals(Path.GetFileName(target), "Update.exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(target))
             {
@@ -5283,17 +5278,6 @@ internal sealed class NativeMainForm : Form
         catch
         {
             return null;
-        }
-        finally
-        {
-            if (shortcut != null && Marshal.IsComObject(shortcut))
-            {
-                Marshal.FinalReleaseComObject(shortcut);
-            }
-            if (shell != null && Marshal.IsComObject(shell))
-            {
-                Marshal.FinalReleaseComObject(shell);
-            }
         }
     }
 
@@ -5397,17 +5381,12 @@ internal sealed class NativeMainForm : Form
             return null;
         }
 
-        object shell = null;
-        object shortcut = null;
         try
         {
-            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
-            shell = Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path });
-            Type shortcutType = shortcut.GetType();
-            string target = shortcutType.InvokeMember("TargetPath", BindingFlags.GetProperty, null, shortcut, null) as string;
-            string arguments = shortcutType.InvokeMember("Arguments", BindingFlags.GetProperty, null, shortcut, null) as string;
-            string iconLocation = shortcutType.InvokeMember("IconLocation", BindingFlags.GetProperty, null, shortcut, null) as string;
+            NativeShellLinkData link = NativeShellLinkService.Read(path);
+            string target = link.TargetPath;
+            string arguments = link.Arguments;
+            string iconLocation = link.IconLocation;
             target = Environment.ExpandEnvironmentVariables(target ?? string.Empty);
             string targetName = Path.GetFileName(target);
             if (!string.Equals(targetName, "chrome_proxy.exe", StringComparison.OrdinalIgnoreCase) &&
@@ -5439,17 +5418,6 @@ internal sealed class NativeMainForm : Form
         catch
         {
             return null;
-        }
-        finally
-        {
-            if (shortcut != null && Marshal.IsComObject(shortcut))
-            {
-                Marshal.FinalReleaseComObject(shortcut);
-            }
-            if (shell != null && Marshal.IsComObject(shell))
-            {
-                Marshal.FinalReleaseComObject(shell);
-            }
         }
     }
 
@@ -5878,31 +5846,12 @@ internal sealed class NativeMainForm : Form
 
     private static string ResolveShortcutTarget(string shortcutPath)
     {
-        object shell = null;
-        object shortcut = null;
-        try
+        string target = NativeShellLinkService.Read(shortcutPath).TargetPath;
+        if (string.IsNullOrWhiteSpace(target))
         {
-            Type shellType = Type.GetTypeFromProgID("WScript.Shell");
-            shell = Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            string target = shortcut.GetType().InvokeMember("TargetPath", BindingFlags.GetProperty, null, shortcut, null) as string;
-            if (string.IsNullOrWhiteSpace(target))
-            {
-                throw new InvalidOperationException("快捷方式没有目标 / Shortcut has no target: " + shortcutPath);
-            }
-            return Environment.ExpandEnvironmentVariables(target);
+            throw new InvalidOperationException("快捷方式没有目标 / Shortcut has no target: " + shortcutPath);
         }
-        finally
-        {
-            if (shortcut != null && Marshal.IsComObject(shortcut))
-            {
-                Marshal.FinalReleaseComObject(shortcut);
-            }
-            if (shell != null && Marshal.IsComObject(shell))
-            {
-                Marshal.FinalReleaseComObject(shell);
-            }
-        }
+        return Environment.ExpandEnvironmentVariables(target);
     }
 
     private void RunWithUi(string busyText, string doneText, Action action)

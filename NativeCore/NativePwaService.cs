@@ -481,30 +481,20 @@ internal static class NativePwaService
     private static bool TryReadShortcut(string shortcutPath, out NativeShortcutData data)
     {
         data = null;
-        object shell = null;
-        object shortcut = null;
         try
         {
-            System.Type shellType = System.Type.GetTypeFromProgID("WScript.Shell");
-            shell = System.Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { shortcutPath });
-            System.Type shortcutType = shortcut.GetType();
+            NativeShellLinkData link = NativeShellLinkService.Read(shortcutPath);
             data = new NativeShortcutData();
-            data.TargetPath = shortcutType.InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string ?? string.Empty;
-            data.Arguments = shortcutType.InvokeMember("Arguments", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string ?? string.Empty;
-            data.WorkingDirectory = shortcutType.InvokeMember("WorkingDirectory", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string ?? string.Empty;
-            data.IconLocation = shortcutType.InvokeMember("IconLocation", System.Reflection.BindingFlags.GetProperty, null, shortcut, null) as string ?? string.Empty;
+            data.TargetPath = link.TargetPath;
+            data.Arguments = link.Arguments;
+            data.WorkingDirectory = link.WorkingDirectory;
+            data.IconLocation = link.IconLocation;
             return true;
         }
         catch
         {
             data = null;
             return false;
-        }
-        finally
-        {
-            ReleaseComObject(shortcut);
-            ReleaseComObject(shell);
         }
     }
 
@@ -701,24 +691,7 @@ internal static class NativePwaService
 
     private static void CreateTestShortcut(string path, string target, string arguments, string iconPath)
     {
-        object shell = null;
-        object shortcut = null;
-        try
-        {
-            System.Type shellType = System.Type.GetTypeFromProgID("WScript.Shell");
-            shell = System.Activator.CreateInstance(shellType);
-            shortcut = shellType.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { path });
-            System.Type shortcutType = shortcut.GetType();
-            shortcutType.InvokeMember("TargetPath", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { target });
-            shortcutType.InvokeMember("Arguments", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { arguments });
-            shortcutType.InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, shortcut, new object[] { iconPath + ",0" });
-            shortcutType.InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, shortcut, null);
-        }
-        finally
-        {
-            ReleaseComObject(shortcut);
-            ReleaseComObject(shell);
-        }
+        NativeShellLinkService.CreateOrReplace(path, target, arguments, string.Empty, string.Empty, iconPath + ",0");
     }
 
     private static string HashFile(string path)
