@@ -64,6 +64,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload unsigned CI package
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: AppIconChanger-Native-unsigned
