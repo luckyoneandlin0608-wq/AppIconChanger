@@ -8,6 +8,8 @@ Store / UWP / MSIX 快捷方式如果通过 `explorer.exe shell:AppsFolder\...` 
 
 这个工具用于更换 Windows 应用图标。默认只修改快捷方式 `.lnk`，不改软件本体；勾选增强项后，才会尝试修改 EXE 图标资源或运行时图标资产。
 
+当前 GitHub 二进制包未签名，SmartScreen 可能显示“未知发布者”。SmartScreen 信誉提示与 Microsoft Defender 的恶意软件或潜在有害应用检测不是一回事；如果 Defender 报出检测，请不要关闭保护或添加排除项。应保留检测名称、文件 SHA256 和对应源码提交，并通过安全报告渠道提交调查或向 Microsoft 申报疑似误报。
+
 当前版本：`0.3.2-beta-localization-v1`
 
 ### 界面语言
@@ -28,6 +30,7 @@ Store / UWP / MSIX 快捷方式如果通过 `explorer.exe shell:AppsFolder\...` 
 默认推荐配置是：
 
 - 基础 `.lnk` 换图标。
+- 快捷方式元数据通过 Windows Unicode Shell Link API 读写，支持包含中文、日文和空格的路径。
 - 刷新 Windows 图标缓存。
 
 增强项按需勾选：
