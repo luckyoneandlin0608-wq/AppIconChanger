@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Package" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <BuildInstanceId Condition="'$(BuildInstanceId)' == ''">$([System.Guid]::NewGuid().ToString('N'))</BuildInstanceId>
+    <OutputRoot Condition="'$(OutputRoot)' == ''">$(MSBuildThisFileDirectory)Builds\AppIconChanger-Native</OutputRoot>
+    <NativeBuildCacheRoot>$(MSBuildThisFileDirectory)obj\NativeBuild\</NativeBuildCacheRoot>
+    <NativeReleaseStagingRoot>$(MSBuildThisFileDirectory)obj\NativeRelease\</NativeReleaseStagingRoot>
+    <BuildWorkRoot>$(MSBuildThisFileDirectory)obj\NativeBuild\$(Configuration)\$(BuildInstanceId)\</BuildWorkRoot>
+    <BuildIntermediateRoot>$(BuildWorkRoot)intermediate\</BuildIntermediateRoot>
+    <BuildOutputRoot>$(BuildWorkRoot)package\</BuildOutputRoot>
+    <BuildToolsOutputRoot>$(BuildWorkRoot)buildtools\</BuildToolsOutputRoot>
+    <InstallerWorkRoot>$(BuildWorkRoot)installer\</InstallerWorkRoot>
+    <InstallerPayloadZip>$(InstallerWorkRoot)payload.zip</InstallerPayloadZip>
+    <InstallerBuildOutputRoot>$(InstallerWorkRoot)bin\</InstallerBuildOutputRoot>
+    <InstallerOutputRoot Condition="'$(InstallerOutputRoot)' == ''">$(MSBuildThisFileDirectory)Builds\AppIconChanger-Installer-Native</InstallerOutputRoot>
+    <ReleaseVersion Condition="'$(ReleaseVersion)' == ''">0.3.2-beta-localization-v1</ReleaseVersion>
+    <ReleaseStamp Condition="'$(ReleaseStamp)' == ''">$([System.DateTime]::Now.ToString('yyyyMMdd-HHmmss'))</ReleaseStamp>
+    <ReleaseRoot Condition="'$(ReleaseRoot)' == ''">$(MSBuildThisFileDirectory)Builds\Releases</ReleaseRoot>
+    <ReleaseName>AppIconChanger-$(ReleaseVersion)-$(ReleaseStamp)</ReleaseName>
+    <ReleaseWorkRoot>$(MSBuildThisFileDirectory)obj\NativeRelease\$(ReleaseName)</ReleaseWorkRoot>
+    <ReleasePackageRoot>$(ReleaseWorkRoot)\AppIconChanger</ReleasePackageRoot>
+    <ReleaseInstallerRoot>$(ReleaseWorkRoot)\Installer</ReleaseInstallerRoot>
+    <ReleaseSourceRoot>$(ReleaseWorkRoot)\Source</ReleaseSourceRoot>
+    <ReleasePackageZip>$(ReleaseRoot)\AppIconChanger-Exe-$(ReleaseVersion)-$(ReleaseStamp).zip</ReleasePackageZip>
+    <ReleaseInstallerZip>$(ReleaseRoot)\AppIconChanger-Installer-$(ReleaseVersion)-$(ReleaseStamp).zip</ReleaseInstallerZip>
+    <ReleaseSourceZip>$(ReleaseRoot)\AppIconChanger-Source-$(ReleaseVersion)-$(ReleaseStamp).zip</ReleaseSourceZip>
+    <ReleaseManifest>$(ReleaseRoot)\AppIconChanger-Release-$(ReleaseVersion)-$(ReleaseStamp).json</ReleaseManifest>
+    <EnableAuthenticodeSigning Condition="'$(EnableAuthenticodeSigning)' == '' and '$(APPICONCHANGER_SIGNING_ENABLED)' != ''">$(APPICONCHANGER_SIGNING_ENABLED)</EnableAuthenticodeSigning>
+    <EnableAuthenticodeSigning Condition="'$(EnableAuthenticodeSigning)' == ''">false</EnableAuthenticodeSigning>
+    <AuthenticodeSigningActive>false</AuthenticodeSigningActive>
+    <AuthenticodeSigningActive Condition="'$(EnableAuthenticodeSigning)' == 'true' or '$(EnableAuthenticodeSigning)' == '1'">true</AuthenticodeSigningActive>
+    <SignToolPath Condition="'$(SignToolPath)' == ''">$(APPICONCHANGER_SIGNTOOL_PATH)</SignToolPath>
+    <SigningThumbprint Condition="'$(SigningThumbprint)' == ''">$(APPICONCHANGER_SIGNING_THUMBPRINT)</SigningThumbprint>
+    <SigningTimestampUrl Condition="'$(SigningTimestampUrl)' == ''">$(APPICONCHANGER_TIMESTAMP_URL)</SigningTimestampUrl>
+    <SigningCertificateStore Condition="'$(SigningCertificateStore)' == '' and '$(APPICONCHANGER_SIGNING_STORE)' != ''">$(APPICONCHANGER_SIGNING_STORE)</SigningCertificateStore>
+    <SigningCertificateStore Condition="'$(SigningCertificateStore)' == ''">CurrentUser</SigningCertificateStore>
+    <SigningDescription Condition="'$(SigningDescription)' == ''">App Icon Changer</SigningDescription>
+    <SignToolStoreFlag Condition="'$(SigningCertificateStore)' == 'LocalMachine'">/sm</SignToolStoreFlag>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <NativeProjects Include="$(MSBuildThisFileDirectory)NativeGui\AppIconChanger.Gui.csproj">
+      <IntermediateName>NativeGui</IntermediateName>
+    </NativeProjects>
+    <NativeProjects Include="$(MSBuildThisFileDirectory)NativeSelfTest\AppIconChanger.SelfTest.csproj">
+      <IntermediateName>NativeSelfTest</IntermediateName>
+    </NativeProjects>
+    <NativeProjects Include="$(MSBuildThisFileDirectory)NativeUpdater\AppIconChanger.Updater.csproj">
+      <IntermediateName>NativeUpdater</IntermediateName>
+    </NativeProjects>
+    <PackageDocuments Include="$(MSBuildThisFileDirectory)README.md" />
+    <PackageDocuments Include="$(MSBuildThisFileDirectory)README_zh-CN.md" />
+    <PackageDocuments Include="$(MSBuildThisFileDirectory)LICENSE" />
+    <PackageDocuments Include="$(MSBuildThisFileDirectory)THIRD_PARTY_NOTICES.md" />
+    <PackageDocuments Include="$(MSBuildThisFileDirectory)NATIVE_CORE_MIGRATION_zh-CN.md" />
+    <PackageDocuments Include="$(MSBuildThisFileDirectory)VALIDATION_zh-CN.md" />
+    <PackageDocuments Include="$(MSBuildThisFileDirectory)KNOWN_LIMITATIONS.md" />
+    <PackageDocuments Include="$(MSBuildThisFileDirectory)PROJECT_GOALS_zh-CN.md" />
+    <PackageDocuments Include="$(MSBuildThisFileDirectory)EXE_PACKAGE_NOTE_zh-CN.txt" />
+    <PackageResources Include="$(MSBuildThisFileDirectory)Resources\**\*.*" />
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)AppIconChanger.Native.sln">
+      <TargetPath>AppIconChanger.Native.sln</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)AppIconChanger.Native.proj">
+      <TargetPath>AppIconChanger.Native.proj</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)NativeBuild.Common.props">
+      <TargetPath>NativeBuild.Common.props</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)NativeUi.HighDpi.config;$(MSBuildThisFileDirectory)NativeUi.compat.manifest">
+      <TargetPath>%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)Build-Native.cmd;$(MSBuildThisFileDirectory)Build-Installer-Native.cmd;$(MSBuildThisFileDirectory)Build-Release-Native.cmd;$(MSBuildThisFileDirectory)Build-Release-Signed.cmd;$(MSBuildThisFileDirectory)Build-StoreMsix.cmd;$(MSBuildThisFileDirectory)Build-StoreMsix.ps1;$(MSBuildThisFileDirectory)Clean-NativeBuild.cmd;$(MSBuildThisFileDirectory)Build-ExePackage.cmd;$(MSBuildThisFileDirectory)Build-InstallerPackage.cmd">
+      <TargetPath>%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)SIGNING_zh-CN.md">
+      <TargetPath>%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)STORE_SUBMISSION_zh-CN.md">
+      <TargetPath>%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)CONTRIBUTING.md;$(MSBuildThisFileDirectory)SECURITY.md">
+      <TargetPath>%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)StorePackage\AppxManifest.template.xml">
+      <TargetPath>StorePackage\%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="@(PackageDocuments)">
+      <TargetPath>%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)NativeCore\*.cs">
+      <TargetPath>NativeCore\%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)NativeGui\Program.cs;$(MSBuildThisFileDirectory)NativeGui\ManagedAppsDialog.cs;$(MSBuildThisFileDirectory)NativeGui\AppIconChanger.Gui.csproj">
+      <TargetPath>NativeGui\%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)NativeSelfTest\Program.cs;$(MSBuildThisFileDirectory)NativeSelfTest\AppIconChanger.SelfTest.csproj">
+      <TargetPath>NativeSelfTest\%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)NativeUpdater\Program.cs;$(MSBuildThisFileDirectory)NativeUpdater\AppIconChanger.Updater.csproj">
+      <TargetPath>NativeUpdater\%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)NativeInstaller\Program.cs;$(MSBuildThisFileDirectory)NativeInstaller\AppIconChanger.Installer.csproj;$(MSBuildThisFileDirectory)NativeInstaller\AppIconChanger.Installer.manifest">
+      <TargetPath>NativeInstaller\%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)NativeBuildTools\Program.cs;$(MSBuildThisFileDirectory)NativeBuildTools\AppIconChanger.BuildTools.csproj">
+      <TargetPath>NativeBuildTools\%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)RegressionCases\**\*.*">
+      <TargetPath>RegressionCases\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="@(PackageResources)">
+      <TargetPath>Resources\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <LegacyProjectIntermediateRoots Include="$(MSBuildThisFileDirectory)NativeGui\obj" />
+    <LegacyProjectIntermediateRoots Include="$(MSBuildThisFileDirectory)NativeSelfTest\obj" />
+    <LegacyProjectIntermediateRoots Include="$(MSBuildThisFileDirectory)NativeUpdater\obj" />
+    <LegacyProjectIntermediateRoots Include="$(MSBuildThisFileDirectory)NativeInstaller\obj" />
+    <LegacyProjectIntermediateRoots Include="$(MSBuildThisFileDirectory)NativeBuildTools\obj" />
+    <AuthenticodeNativeBinaries Include="$(BuildOutputRoot)AppIconChanger.exe;$(BuildOutputRoot)AppIconChanger-SelfTest.exe;$(BuildOutputRoot)AppIconChanger-Updater.exe" />
+  </ItemGroup>
+
+  <Target Name="BuildNative">
+    <MSBuild Projects="@(NativeProjects)"
+             Targets="Rebuild"
+             BuildInParallel="true"
+             Properties="Configuration=$(Configuration);OutputPath=$(BuildOutputRoot);BaseIntermediateOutputPath=$(BuildIntermediateRoot)%(NativeProjects.IntermediateName)\;IntermediateOutputPath=$(BuildIntermediateRoot)%(NativeProjects.IntermediateName)\$(Configuration)\" />
+  </Target>
+
+  <Target Name="ValidateAuthenticodeConfiguration" Condition="'$(AuthenticodeSigningActive)' == 'true'">
+    <Error Condition="'$(SignToolPath)' == ''" Text="Authenticode signing is enabled, but SignToolPath / APPICONCHANGER_SIGNTOOL_PATH is empty." />
+    <Error Condition="!Exists('$(SignToolPath)')" Text="Authenticode signing tool was not found: $(SignToolPath)" />
+    <Error Condition="'$(SigningThumbprint)' == ''" Text="Authenticode signing is enabled, but SigningThumbprint / APPICONCHANGER_SIGNING_THUMBPRINT is empty." />
+    <Error Condition="'$(SigningTimestampUrl)' == ''" Text="Authenticode signing is enabled, but SigningTimestampUrl / APPICONCHANGER_TIMESTAMP_URL is empty." />
+    <Error Condition="'$(SigningCertificateStore)' != 'CurrentUser' and '$(SigningCertificateStore)' != 'LocalMachine'" Text="SigningCertificateStore must be CurrentUser or LocalMachine." />
+  </Target>
+
+  <Target Name="SignNativeBinaries" DependsOnTargets="ValidateAuthenticodeConfiguration" Condition="'$(AuthenticodeSigningActive)' == 'true'">
+    <Error Condition="!Exists('%(AuthenticodeNativeBinaries.Identity)')" Text="Native binary to sign is missing: %(AuthenticodeNativeBinaries.Identity)" />
+    <Message Text="[SIGN] Authenticode signing native binaries from the $(SigningCertificateStore)\My certificate store." Importance="high" />
+    <Exec Command="&quot;$(SignToolPath)&quot; sign /v $(SignToolStoreFlag) /s My /sha1 &quot;$(SigningThumbprint)&quot; /fd SHA256 /tr &quot;$(SigningTimestampUrl)&quot; /td SHA256 /d &quot;$(SigningDescription)&quot; @(AuthenticodeNativeBinaries->'&quot;%(Identity)&quot;', ' ')" />
+    <Exec Command="&quot;$(SignToolPath)&quot; verify /pa /all /v @(AuthenticodeNativeBinaries->'&quot;%(Identity)&quot;', ' ')" />
+    <Message Text="[OK] Native Authenticode signatures verified." Importance="high" />
+  </Target>
+
+  <Target Name="Package" DependsOnTargets="BuildNative;SignNativeBinaries">
+    <Error Condition="!Exists('$(BuildOutputRoot)AppIconChanger.exe')" Text="Native GUI output is missing." />
+    <Error Condition="!Exists('$(BuildOutputRoot)AppIconChanger-SelfTest.exe')" Text="Native self-test output is missing." />
+    <Error Condition="!Exists('$(BuildOutputRoot)AppIconChanger-Updater.exe')" Text="Native updater output is missing." />
+    <Error Condition="!Exists('$(BuildOutputRoot)AppIconChanger.exe.config')" Text="Native GUI high-DPI configuration is missing." />
+    <Error Condition="!Exists('$(BuildOutputRoot)AppIconChanger-SelfTest.exe.config')" Text="Native self-test high-DPI configuration is missing." />
+    <Error Condition="!Exists('$(BuildOutputRoot)AppIconChanger-Updater.exe.config')" Text="Native updater high-DPI configuration is missing." />
+    <MakeDir Directories="$(OutputRoot);$(OutputRoot)\Resources" />
+    <Copy SourceFiles="$(BuildOutputRoot)AppIconChanger.exe;$(BuildOutputRoot)AppIconChanger-SelfTest.exe;$(BuildOutputRoot)AppIconChanger-Updater.exe;$(BuildOutputRoot)AppIconChanger.exe.config;$(BuildOutputRoot)AppIconChanger-SelfTest.exe.config;$(BuildOutputRoot)AppIconChanger-Updater.exe.config"
+          DestinationFolder="$(OutputRoot)"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(PackageDocuments)"
+          DestinationFolder="$(OutputRoot)"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(PackageResources)"
+          DestinationFolder="$(OutputRoot)\Resources\%(RecursiveDir)"
+          SkipUnchangedFiles="true" />
+    <Message Text="[OK] Native package: $(OutputRoot)" Importance="high" />
+  </Target>
+
+  <Target Name="BuildInstallerTool">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)NativeBuildTools\AppIconChanger.BuildTools.csproj"
+             Targets="Rebuild"
+             Properties="Configuration=$(Configuration);OutputPath=$(BuildToolsOutputRoot);BaseIntermediateOutputPath=$(BuildIntermediateRoot)NativeBuildTools\;IntermediateOutputPath=$(BuildIntermediateRoot)NativeBuildTools\$(Configuration)\" />
+  </Target>
+
+  <Target Name="CreateInstallerPayload" DependsOnTargets="Package;BuildInstallerTool">
+    <MakeDir Directories="$(InstallerWorkRoot)" />
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; zip &quot;$(OutputRoot)&quot; &quot;$(InstallerPayloadZip)&quot;" />
+  </Target>
+
+  <Target Name="CompileInstaller" DependsOnTargets="CreateInstallerPayload">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)NativeInstaller\AppIconChanger.Installer.csproj"
+             Targets="Rebuild"
+             Properties="Configuration=$(Configuration);OutputPath=$(InstallerBuildOutputRoot);PayloadZip=$(InstallerPayloadZip);BaseIntermediateOutputPath=$(BuildIntermediateRoot)NativeInstaller\;IntermediateOutputPath=$(BuildIntermediateRoot)NativeInstaller\$(Configuration)\" />
+  </Target>
+
+  <Target Name="SignInstallerBinary" DependsOnTargets="ValidateAuthenticodeConfiguration" Condition="'$(AuthenticodeSigningActive)' == 'true'">
+    <Error Condition="!Exists('$(InstallerBuildOutputRoot)AppIconChangerSetup.exe')" Text="Installer binary to sign is missing: $(InstallerBuildOutputRoot)AppIconChangerSetup.exe" />
+    <Message Text="[SIGN] Authenticode signing AppIconChangerSetup.exe." Importance="high" />
+    <Exec Command="&quot;$(SignToolPath)&quot; sign /v $(SignToolStoreFlag) /s My /sha1 &quot;$(SigningThumbprint)&quot; /fd SHA256 /tr &quot;$(SigningTimestampUrl)&quot; /td SHA256 /d &quot;$(SigningDescription) Setup&quot; &quot;$(InstallerBuildOutputRoot)AppIconChangerSetup.exe&quot;" />
+    <Exec Command="&quot;$(SignToolPath)&quot; verify /pa /all /v &quot;$(InstallerBuildOutputRoot)AppIconChangerSetup.exe&quot;" />
+    <Message Text="[OK] Installer Authenticode signature verified." Importance="high" />
+  </Target>
+
+  <Target Name="Installer" DependsOnTargets="CompileInstaller;SignInstallerBinary">
+    <Error Condition="!Exists('$(InstallerBuildOutputRoot)AppIconChangerSetup.exe')" Text="Native installer output is missing." />
+    <MakeDir Directories="$(InstallerOutputRoot)" />
+    <Copy SourceFiles="$(InstallerBuildOutputRoot)AppIconChangerSetup.exe"
+          DestinationFolder="$(InstallerOutputRoot)"
+          SkipUnchangedFiles="true" />
+    <Message Text="[OK] Native installer: $(InstallerOutputRoot)\AppIconChangerSetup.exe" Importance="high" />
+  </Target>
+
+  <Target Name="StageNativeSource">
+    <MakeDir Directories="$(ReleaseSourceRoot)" />
+    <Copy SourceFiles="@(NativeSourceFiles)"
+          DestinationFiles="@(NativeSourceFiles->'$(ReleaseSourceRoot)\%(TargetPath)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="BuildReleaseBinaries">
+    <MSBuild Projects="$(MSBuildProjectFullPath)"
+             Targets="Installer"
+             Properties="Configuration=Release;BuildInstanceId=$(BuildInstanceId);OutputRoot=$(ReleasePackageRoot);InstallerOutputRoot=$(ReleaseInstallerRoot);EnableAuthenticodeSigning=$(EnableAuthenticodeSigning);SignToolPath=$(SignToolPath);SigningThumbprint=$(SigningThumbprint);SigningTimestampUrl=$(SigningTimestampUrl);SigningCertificateStore=$(SigningCertificateStore);SigningDescription=$(SigningDescription)" />
+  </Target>
+
+  <Target Name="ReleaseArtifacts" DependsOnTargets="BuildReleaseBinaries;StageNativeSource">
+    <MakeDir Directories="$(ReleaseRoot)" />
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; zip &quot;$(ReleasePackageRoot)&quot; &quot;$(ReleasePackageZip)&quot;" />
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; zip &quot;$(ReleaseInstallerRoot)&quot; &quot;$(ReleaseInstallerZip)&quot;" />
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; zip &quot;$(ReleaseSourceRoot)&quot; &quot;$(ReleaseSourceZip)&quot;" />
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; verify-release &quot;$(ReleasePackageZip)&quot; &quot;$(ReleaseInstallerZip)&quot; &quot;$(ReleaseSourceZip)&quot;" />
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; manifest &quot;$(ReleaseVersion)&quot; &quot;$(ReleaseManifest)&quot; --authenticode=$(AuthenticodeSigningActive) &quot;$(ReleasePackageZip)&quot; &quot;$(ReleaseInstallerZip)&quot; &quot;$(ReleaseSourceZip)&quot;" />
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; verify-manifest &quot;$(ReleaseManifest)&quot; &quot;$(ReleasePackageZip)&quot; &quot;$(ReleaseInstallerZip)&quot; &quot;$(ReleaseSourceZip)&quot;" />
+    <Message Text="[OK] Versioned release artifacts: $(ReleaseRoot)" Importance="high" />
+  </Target>
+
+  <Target Name="CleanNativeIntermediates">
+    <Message Text="[CLEAN] Native build cache: $(NativeBuildCacheRoot)" Importance="high" />
+    <RemoveDir Directories="$(NativeBuildCacheRoot)" Condition="Exists('$(NativeBuildCacheRoot)')" />
+    <Message Text="[CLEAN] Native release staging: $(NativeReleaseStagingRoot)" Importance="high" />
+    <RemoveDir Directories="$(NativeReleaseStagingRoot)" Condition="Exists('$(NativeReleaseStagingRoot)')" />
+    <Message Text="[CLEAN] Legacy project obj: %(LegacyProjectIntermediateRoots.Identity)" Importance="high" Condition="Exists('%(LegacyProjectIntermediateRoots.Identity)')" />
+    <RemoveDir Directories="@(LegacyProjectIntermediateRoots)" Condition="Exists('%(LegacyProjectIntermediateRoots.Identity)')" />
+    <Message Text="[OK] Native intermediate directories cleaned. Release ZIPs and installed copies were not touched." Importance="high" />
+  </Target>
+</Project>

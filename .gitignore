@@ -1,0 +1,41 @@
+# Native build output
+Builds/
+**/bin/
+**/obj/
+.vs/
+
+# IDE and local state
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+.vscode/
+
+# Generated packages and diagnostics
+*.zip
+*.7z
+*.rar
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+*.pdb
+*.log
+AppIconChanger-Diagnostics-*
+AppIconChanger-IssuePackage-*
+AppIconChanger-FieldTest-*
+AppIconChanger-MergedFieldEvidence-*
+
+# Signing material must never be committed
+*.pfx
+*.p12
+*.cer
+*.crt
+*.key
+*.pem
+*.snk
+
+# OS metadata
+Thumbs.db
+Desktop.ini
+.DS_Store

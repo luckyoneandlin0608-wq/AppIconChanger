@@ -1,0 +1,15 @@
+AppIconChanger 原生 EXE 包
+=========================
+
+本目录是无 PowerShell 运行时依赖的原生生产形态：
+
+- AppIconChanger.exe：原生 WinForms 主界面。
+- AppIconChanger-SelfTest.exe：原生 C# Core 自检。
+- AppIconChanger-Updater.exe：原生自身图标维护程序。
+
+主程序不会解包或启动 .ps1，不会搜索 powershell.exe 或 pwsh.exe。
+普通快捷方式、PWA、标准 EXE、运行时图标资产、诊断、备份和回滚均由 C# Core 完成。
+MSIX/UWP 当前只诊断，不执行高风险修改。
+
+推荐首次使用前运行 AppIconChanger-SelfTest.exe。
+能力边界见 KNOWN_LIMITATIONS.md。

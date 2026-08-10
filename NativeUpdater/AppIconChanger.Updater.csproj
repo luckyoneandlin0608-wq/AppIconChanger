@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{A3FC572B-232E-43B8-B697-3D4AE8F59941}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>AppIconChanger</RootNamespace>
+    <AssemblyName>AppIconChanger-Updater</AssemblyName>
+    <StartupObject>Program</StartupObject>
+  </PropertyGroup>
+
+  <Import Project="..\NativeBuild.Common.props" />
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

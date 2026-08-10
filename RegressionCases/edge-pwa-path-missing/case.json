@@ -1,0 +1,17 @@
+{
+  "schema": "appiconchanger.regression-case.v1",
+  "generated": "2026-07-06T03:20:00-07:00",
+  "sourceIssueSchema": "appiconchanger.issue.v2",
+  "appKind": "edge-pwa",
+  "riskLevel": "normal",
+  "inputExtension": ".lnk",
+  "imageExtension": ".jpg",
+  "expectedPolicy": "pwa-source-and-shortcuts",
+  "expectedMechanismRule": "pwa: browser proxy shortcut with --app-id and _crx_ icon source",
+  "expectedMechanismStableStrategy": "pwa-icon-source + md5 + shortcut-icon + refresh-cache",
+  "failureIds": ["path-missing"],
+  "expectedNextActions": ["重新浏览或拖入仍然存在的目标路径。 / Browse or drag an existing target path again."],
+  "requiresBackup": true,
+  "containsRawPath": false,
+  "containsUserFileContent": false
+}

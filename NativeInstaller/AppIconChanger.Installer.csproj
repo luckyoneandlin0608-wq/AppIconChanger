@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{DF75D4A1-CBF4-433E-999D-733F4E769327}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>AppIconChanger.Installer</RootNamespace>
+    <AssemblyName>AppIconChangerSetup</AssemblyName>
+    <StartupObject>Program</StartupObject>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <TargetFrameworkProfile />
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <FileAlignment>512</FileAlignment>
+    <Optimize>true</Optimize>
+    <DebugSymbols>false</DebugSymbols>
+    <DebugType>none</DebugType>
+    <OutputPath Condition="'$(OutputPath)' == ''">..\obj\NativeInstaller\bin\</OutputPath>
+    <ApplicationIcon>..\Resources\ProductIcon.ico</ApplicationIcon>
+    <ApplicationManifest>AppIconChanger.Installer.manifest</ApplicationManifest>
+    <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="mscorlib"><Private>false</Private></Reference>
+    <Reference Include="System"><Private>false</Private></Reference>
+    <Reference Include="System.Core"><Private>false</Private></Reference>
+    <Reference Include="System.Drawing"><Private>false</Private></Reference>
+    <Reference Include="System.IO.Compression"><Private>false</Private></Reference>
+    <Reference Include="System.IO.Compression.FileSystem"><Private>false</Private></Reference>
+    <Reference Include="System.Windows.Forms"><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\NativeCore\NativeSettingsService.cs"><Link>NativeCore\NativeSettingsService.cs</Link></Compile>
+    <Compile Include="..\NativeCore\NativeLocalizationService.cs"><Link>NativeCore\NativeLocalizationService.cs</Link></Compile>
+    <Compile Include="Program.cs" />
+    <None Include="AppIconChanger.Installer.manifest" />
+    <EmbeddedResource Include="$(PayloadZip)">
+      <LogicalName>AppIconChanger.Payload.zip</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <Target Name="ValidatePayload" BeforeTargets="BeforeBuild">
+    <Error Condition="'$(PayloadZip)' == ''" Text="PayloadZip is required." />
+    <Error Condition="!Exists('$(PayloadZip)')" Text="Installer payload ZIP does not exist: $(PayloadZip)" />
+  </Target>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

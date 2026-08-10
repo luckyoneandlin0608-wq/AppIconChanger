@@ -1,0 +1,43 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio 15
+VisualStudioVersion = 15.0.28307.168
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AppIconChanger.Gui", "NativeGui\AppIconChanger.Gui.csproj", "{D7355377-614B-46C5-9873-FC7D55EE4C75}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AppIconChanger.SelfTest", "NativeSelfTest\AppIconChanger.SelfTest.csproj", "{05D783FD-F331-4A4F-9B2A-0677386238F2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AppIconChanger.Updater", "NativeUpdater\AppIconChanger.Updater.csproj", "{A3FC572B-232E-43B8-B697-3D4AE8F59941}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AppIconChanger.Installer", "NativeInstaller\AppIconChanger.Installer.csproj", "{DF75D4A1-CBF4-433E-999D-733F4E769327}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AppIconChanger.BuildTools", "NativeBuildTools\AppIconChanger.BuildTools.csproj", "{7DA1D967-775C-46F7-AFA2-DB7EB087A969}"
+EndProject
+Global
+  GlobalSection(SolutionConfigurationPlatforms) = preSolution
+    Debug|Any CPU = Debug|Any CPU
+    Release|Any CPU = Release|Any CPU
+  EndGlobalSection
+  GlobalSection(ProjectConfigurationPlatforms) = postSolution
+    {D7355377-614B-46C5-9873-FC7D55EE4C75}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+    {D7355377-614B-46C5-9873-FC7D55EE4C75}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    {D7355377-614B-46C5-9873-FC7D55EE4C75}.Release|Any CPU.ActiveCfg = Release|Any CPU
+    {D7355377-614B-46C5-9873-FC7D55EE4C75}.Release|Any CPU.Build.0 = Release|Any CPU
+    {05D783FD-F331-4A4F-9B2A-0677386238F2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+    {05D783FD-F331-4A4F-9B2A-0677386238F2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    {05D783FD-F331-4A4F-9B2A-0677386238F2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+    {05D783FD-F331-4A4F-9B2A-0677386238F2}.Release|Any CPU.Build.0 = Release|Any CPU
+    {A3FC572B-232E-43B8-B697-3D4AE8F59941}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+    {A3FC572B-232E-43B8-B697-3D4AE8F59941}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    {A3FC572B-232E-43B8-B697-3D4AE8F59941}.Release|Any CPU.ActiveCfg = Release|Any CPU
+    {A3FC572B-232E-43B8-B697-3D4AE8F59941}.Release|Any CPU.Build.0 = Release|Any CPU
+    {DF75D4A1-CBF4-433E-999D-733F4E769327}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+    {DF75D4A1-CBF4-433E-999D-733F4E769327}.Release|Any CPU.ActiveCfg = Release|Any CPU
+    {7DA1D967-775C-46F7-AFA2-DB7EB087A969}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+    {7DA1D967-775C-46F7-AFA2-DB7EB087A969}.Debug|Any CPU.Build.0 = Debug|Any CPU
+    {7DA1D967-775C-46F7-AFA2-DB7EB087A969}.Release|Any CPU.ActiveCfg = Release|Any CPU
+    {7DA1D967-775C-46F7-AFA2-DB7EB087A969}.Release|Any CPU.Build.0 = Release|Any CPU
+  EndGlobalSection
+  GlobalSection(SolutionProperties) = preSolution
+    HideSolutionNode = FALSE
+  EndGlobalSection
+EndGlobal

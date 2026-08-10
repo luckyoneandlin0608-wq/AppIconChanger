@@ -1,53 +1,105 @@
 # AppIconChanger
 
-AppIconChanger is a native Windows utility for changing shortcut, executable, taskbar, tray, and supported runtime icon assets.
+AppIconChanger is a native Windows utility for changing application icons while keeping the operation inspectable and reversible.
 
-AppIconChanger 是一个原生 Windows 应用图标更换工具，可处理快捷方式、EXE、任务栏、托盘以及受支持的运行时图标资源。
+[![Native build and self-test](https://github.com/luckyoneandlin0608-wq/AppIconChanger/actions/workflows/ci.yml/badge.svg)](https://github.com/luckyoneandlin0608-wq/AppIconChanger/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-pink.svg)](LICENSE)
 
-## Download / 下载
+[Chinese documentation / 中文文档](README_zh-CN.md)
 
-Download test builds from [GitHub Releases](https://github.com/luckyoneandlin0608-wq/AppIconChanger/releases).
+> **Beta status:** the project is suitable for testing and development. Current GitHub binaries are unsigned, so Windows SmartScreen may show an unknown-publisher warning. A successful local build is not the same as Microsoft Store submission approval.
 
-请从 [GitHub Releases](https://github.com/luckyoneandlin0608-wq/AppIconChanger/releases) 下载测试版本。
+## Download
 
-Current test release: `v0.3.2-beta.1`
+Unsigned beta installers are available on [GitHub Releases](https://github.com/luckyoneandlin0608-wq/AppIconChanger/releases). Extract the downloaded ZIP completely before running `AppIconChangerSetup.exe`, and compare its SHA256 value with the release checksum file.
 
-当前测试版本：`v0.3.2-beta.1`
+## Features
 
-## Install / 安装
+- Change a regular Windows shortcut (`.lnk`) without modifying the application.
+- Patch standard Windows EXE group-icon resources for taskbar and Alt+Tab icons.
+- Synchronize supported runtime icon assets for Flutter and common desktop layouts.
+- Detect and update dedicated Chrome/Edge PWA icon sources without patching the shared browser executable.
+- Detect Squirrel/Electron application layouts and follow the current `app-*` executable.
+- Create transactional backups and support recent or selected rollback.
+- Track managed applications and explicitly reapply an icon after an application update.
+- Export diagnostics, issue packages, regression cases, and field-evidence reports.
+- Use a Per-Monitor-V2-aware native WinForms interface with Chinese and English UI modes.
 
-1. Download the installer ZIP from Releases.
-2. Extract the ZIP completely.
-3. Run `AppIconChangerSetup.exe`.
-4. Choose Chinese or English during installation.
+## Safety Boundaries
 
-1. 从 Releases 下载安装包 ZIP。
-2. 完整解压 ZIP。
-3. 运行 `AppIconChangerSetup.exe`。
-4. 在安装流程中选择中文或英文。
+The default path changes only the shortcut icon. Enhanced operations require an explicit selection and create a backup first.
 
-## Beta notice / 测试版说明
+AppIconChanger does not take ownership of `WindowsApps`, bypass ACLs, bypass code-signing checks, or force-edit protected system applications. MSIX/UWP targets and unsafe system launchers are diagnostics-only. Browser PWA handling updates the dedicated PWA icon source and shortcut; it does not patch Chrome or Edge itself.
 
-- This build is not code signed. Windows SmartScreen or Defender may show an unknown-publisher warning.
-- This is a pre-release for testing, not a signed public stable release.
-- Windows 10/11 and .NET Framework 4.8 are the supported baseline.
-- MSIX/UWP and Microsoft Store applications are diagnostics-only.
-- Application updates may restore vendor-provided icons. Use backup and rollback features before enhanced changes.
+The Store/MSIX build enables a restricted safe mode. It does not expose desktop operations that require elevation or protected-file writes. See [STORE_SUBMISSION_zh-CN.md](STORE_SUBMISSION_zh-CN.md) for the current Store packaging boundary and remaining Partner Center requirements.
 
-- 当前版本尚未进行代码签名，Windows SmartScreen 或 Defender 可能显示未知发布者警告。
-- 这是测试预发布版本，不是已签名的正式稳定版。
-- 支持基线为 Windows 10/11 和 .NET Framework 4.8。
-- MSIX/UWP 与 Microsoft Store 应用当前仅提供诊断，不执行修改。
-- 应用更新可能恢复厂商原始图标；进行增强修改前请使用备份与回滚功能。
+## Architecture
 
-## Integrity / 完整性校验
+- `NativeGui`: native C# WinForms application.
+- `NativeCore`: detection, shortcut, EXE resource, PWA, backup, rollback, diagnostics, localization, and update-reapply services.
+- `NativeSelfTest`: native regression and release-readiness checks.
+- `NativeUpdater`: native self-icon update helper.
+- `NativeInstaller`: native per-user installer and uninstaller.
+- `NativeBuildTools`: package, manifest, and release-boundary verification.
 
-Every release includes `SHA256SUMS.txt`. Compare the SHA256 value before running the installer.
+Production packages contain no PowerShell backend. The PowerShell files in this repository are development, compatibility, and historical acceptance tools; the installed application does not require them.
 
-每个版本附带 `SHA256SUMS.txt`，运行安装器前可核对 SHA256。
+## Requirements
 
-## Repository scope / 仓库范围
+- Windows 10 or Windows 11
+- .NET Framework 4.8 runtime for users
+- .NET Framework 4.8 Developer Pack and MSBuild for source builds
+- Windows 10/11 SDK only when building MSIX packages
 
-This public repository is used for release downloads, documentation, and issue tracking. The application source code is not published in this repository. Bundled third-party license notices are included in the release package.
+## Build
 
-此公开仓库用于提供版本下载、说明和问题反馈，不公开应用源码。第三方资源授权说明随安装包分发。
+Build the native portable package:
+
+```bat
+Build-Native.cmd
+```
+
+The default output is `Builds\AppIconChanger-Native`.
+
+Build the native installer:
+
+```bat
+Build-Installer-Native.cmd
+```
+
+Build a versioned unsigned release candidate:
+
+```bat
+Build-Release-Native.cmd ".\Builds\Releases" 0.3.2-beta-localization-v1
+```
+
+Build a development MSIX after configuring package identity and signing inputs:
+
+```powershell
+.\Build-StoreMsix.ps1 -PackageIdentityName 'AppIconChanger.Dev' -Publisher 'CN=AppIconChanger Development' -PackageVersion '0.3.3.0'
+```
+
+## Test
+
+Run the native package self-test:
+
+```bat
+Builds\AppIconChanger-Native\AppIconChanger-SelfTest.exe -ReportPath "%TEMP%\AppIconChanger-SelfTest.json"
+```
+
+Run source-document and goal-coverage checks:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-AppIconChangerDocs.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-AppIconChangerGoalCoverage.ps1
+```
+
+The repository CI builds the native package and runs the non-interactive native self-test. Public release readiness still requires real Windows 10/11, DPI, UAC, Defender/SmartScreen, and application-matrix evidence plus a valid code-signing result.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a change. Security reports should follow [SECURITY.md](SECURITY.md).
+
+## License
+
+Source code is licensed under the [MIT License](LICENSE). Bundled assets may have different terms; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the font license in `Resources/Fonts/OFL-MaoKenTangYuan.txt`.

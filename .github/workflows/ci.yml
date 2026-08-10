@@ -1,0 +1,72 @@
+name: Native build and self-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Parse PowerShell development scripts
+        shell: pwsh
+        run: |
+          $failures = [System.Collections.Generic.List[string]]::new()
+          Get-ChildItem -LiteralPath $env:GITHUB_WORKSPACE -Recurse -File -Filter '*.ps1' |
+            Where-Object { $_.FullName -notmatch '[\\/](Builds|bin|obj)[\\/]' } |
+            ForEach-Object {
+              $tokens = $null
+              $errors = $null
+              [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+              foreach ($error in @($errors)) {
+                $failures.Add("$($_.FullName): $($error.Message)")
+              }
+            }
+          if ($failures.Count -gt 0) {
+            $failures | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
+
+      - name: Build native package
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:GITHUB_WORKSPACE 'artifacts\AppIconChanger-Native'
+          & msbuild.exe '.\AppIconChanger.Native.proj' /t:Package /p:Configuration=Release "/p:OutputRoot=$output"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run native self-test
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:GITHUB_WORKSPACE 'artifacts\AppIconChanger-Native'
+          $report = Join-Path $env:GITHUB_WORKSPACE 'artifacts\native-selftest.json'
+          & (Join-Path $package 'AppIconChanger-SelfTest.exe') -SkipGuiSelfTest -ReportPath $report
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run documentation checks
+        shell: powershell
+        run: |
+          & '.\Test-AppIconChangerDocs.ps1' -ReportPath '.\artifacts\docs-consistency.json'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & '.\Test-AppIconChangerGoalCoverage.ps1' -ReportPath '.\artifacts\goal-coverage.json' -MarkdownPath '.\artifacts\goal-coverage.md'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload unsigned CI package
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppIconChanger-Native-unsigned
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14

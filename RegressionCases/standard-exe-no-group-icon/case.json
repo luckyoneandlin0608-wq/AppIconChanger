@@ -1,0 +1,17 @@
+{
+  "schema": "appiconchanger.regression-case.v1",
+  "generated": "2026-07-06T03:20:00-07:00",
+  "sourceIssueSchema": "appiconchanger.issue.v2",
+  "appKind": "standard-exe",
+  "riskLevel": "medium",
+  "inputExtension": ".exe",
+  "imageExtension": ".jpg",
+  "expectedPolicy": "transactional-backup-and-restore",
+  "expectedMechanismRule": "standard-exe: direct EXE with a standard Windows group icon resource",
+  "expectedMechanismStableStrategy": "exe-resource + refresh-cache",
+  "failureIds": ["no-standard-icon-resource"],
+  "expectedNextActions": ["改用快捷方式图标或已识别的运行时图标资产。 / Use shortcut-only or a detected runtime icon asset."],
+  "requiresBackup": true,
+  "containsRawPath": false,
+  "containsUserFileContent": false
+}

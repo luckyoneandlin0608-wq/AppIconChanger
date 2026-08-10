@@ -1,0 +1,113 @@
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <Platform Condition="'$(Platform)' == ''">AnyCPU</Platform>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <TargetFrameworkProfile />
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <FileAlignment>512</FileAlignment>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <Deterministic>true</Deterministic>
+    <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
+    <DebugSymbols Condition="'$(Configuration)' == 'Debug'">true</DebugSymbols>
+    <DebugType Condition="'$(Configuration)' == 'Debug'">full</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' != 'Debug'">false</DebugSymbols>
+    <DebugType Condition="'$(Configuration)' != 'Debug'">none</DebugType>
+    <Optimize Condition="'$(Configuration)' != 'Debug'">true</Optimize>
+    <OutputPath Condition="'$(OutputPath)' == ''">..\Builds\Native\$(Configuration)\</OutputPath>
+    <ApplicationIcon>..\Resources\ProductIcon.ico</ApplicationIcon>
+    <ApplicationManifest>..\NativeUi.compat.manifest</ApplicationManifest>
+    <AppConfig>..\NativeUi.HighDpi.config</AppConfig>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="mscorlib">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.Core">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.Drawing">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.IO.Compression">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.IO.Compression.FileSystem">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.Runtime.Serialization">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.Xml">
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.Windows.Forms">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\NativeCore\NativeSettingsService.cs">
+      <Link>NativeCore\NativeSettingsService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeLocalizationService.cs">
+      <Link>NativeCore\NativeLocalizationService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeDistributionService.cs">
+      <Link>NativeCore\NativeDistributionService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeAppDetectionService.cs">
+      <Link>NativeCore\NativeAppDetectionService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeBackupMaintenanceService.cs">
+      <Link>NativeCore\NativeBackupMaintenanceService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeCompatibilityCatalog.cs">
+      <Link>NativeCore\NativeCompatibilityCatalog.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeAuthenticodeService.cs">
+      <Link>NativeCore\NativeAuthenticodeService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeDiagnosticsService.cs">
+      <Link>NativeCore\NativeDiagnosticsService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeDpiService.cs">
+      <Link>NativeCore\NativeDpiService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeIssueWorkflowService.cs">
+      <Link>NativeCore\NativeIssueWorkflowService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeExeIconService.cs">
+      <Link>NativeCore\NativeExeIconService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeFieldEvidenceService.cs">
+      <Link>NativeCore\NativeFieldEvidenceService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeModels.cs">
+      <Link>NativeCore\NativeModels.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeManagedAppProfileService.cs">
+      <Link>NativeCore\NativeManagedAppProfileService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeManagedAppDriftService.cs">
+      <Link>NativeCore\NativeManagedAppDriftService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeManagedAppReapplyService.cs">
+      <Link>NativeCore\NativeManagedAppReapplyService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativePwaService.cs">
+      <Link>NativeCore\NativePwaService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeSelfIconUpdaterService.cs">
+      <Link>NativeCore\NativeSelfIconUpdaterService.cs</Link>
+    </Compile>
+    <Compile Include="..\NativeCore\NativeShortcutService.cs">
+      <Link>NativeCore\NativeShortcutService.cs</Link>
+    </Compile>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <ProjectGuid>{D7355377-614B-46C5-9873-FC7D55EE4C75}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>AppIconChanger</RootNamespace>
+    <AssemblyName>AppIconChanger</AssemblyName>
+    <StartupObject>Program</StartupObject>
+  </PropertyGroup>
+
+  <Import Project="..\NativeBuild.Common.props" />
+
+  <ItemGroup>
+    <Compile Include="ManagedAppsDialog.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+
+  <Target Name="CopyGuiResources" AfterTargets="Build">
+    <ItemGroup>
+      <BundledFonts Include="..\Resources\Fonts\**\*.*" />
+    </ItemGroup>
+    <MakeDir Directories="$(OutDir)Resources;$(OutDir)Resources\Fonts" />
+    <Copy SourceFiles="..\Resources\ProductIcon.ico"
+          DestinationFiles="$(OutDir)Resources\ProductIcon.ico"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(BundledFonts)"
+          DestinationFolder="$(OutDir)Resources\Fonts\%(RecursiveDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

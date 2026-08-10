@@ -1,0 +1,17 @@
+{
+  "schema": "appiconchanger.regression-case.v1",
+  "generated": "2026-07-06T03:20:00-07:00",
+  "sourceIssueSchema": "appiconchanger.issue.v2",
+  "appKind": "flutter",
+  "riskLevel": "normal",
+  "inputExtension": ".exe",
+  "imageExtension": ".png",
+  "expectedPolicy": "transactional-backup-and-restore",
+  "expectedMechanismRule": "flutter: EXE plus data\\flutter_assets\\assets\\images\\icon* runtime assets",
+  "expectedMechanismStableStrategy": "exe-resource + runtime-assets + refresh-cache",
+  "failureIds": ["file-in-use"],
+  "expectedNextActions": ["完全退出目标应用和托盘进程后重试。 / Exit the target app and tray process before retrying."],
+  "requiresBackup": true,
+  "containsRawPath": false,
+  "containsUserFileContent": false
+}

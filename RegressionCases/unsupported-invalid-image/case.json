@@ -1,0 +1,17 @@
+{
+  "schema": "appiconchanger.regression-case.v1",
+  "generated": "2026-07-06T03:20:00-07:00",
+  "sourceIssueSchema": "appiconchanger.issue.v2",
+  "appKind": "unsupported",
+  "riskLevel": "unknown",
+  "inputExtension": ".url",
+  "imageExtension": ".ico",
+  "expectedPolicy": "diagnose-and-recommend",
+  "expectedMechanismRule": "unsupported: no stable Windows icon mechanism was identified",
+  "expectedMechanismStableStrategy": "diagnostics-only or shortcut-icon when a .lnk is selected",
+  "failureIds": ["invalid-image"],
+  "expectedNextActions": ["重新选择真实 PNG、JPG 或 ICO，不要只改扩展名。 / Select a real PNG, JPG, or ICO; do not rename the extension."],
+  "requiresBackup": false,
+  "containsRawPath": false,
+  "containsUserFileContent": false
+}

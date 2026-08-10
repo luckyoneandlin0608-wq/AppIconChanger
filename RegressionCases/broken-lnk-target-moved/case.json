@@ -1,0 +1,17 @@
+{
+  "schema": "appiconchanger.regression-case.v1",
+  "generated": "2026-07-12T23:58:00-07:00",
+  "sourceIssueSchema": "appiconchanger.issue.v2",
+  "appKind": "broken-lnk",
+  "riskLevel": "blocked",
+  "inputExtension": ".lnk",
+  "imageExtension": ".png",
+  "expectedPolicy": "diagnostics-only",
+  "expectedMechanismRule": "broken-lnk: the shortcut exists but its target EXE is missing",
+  "expectedMechanismStableStrategy": "repair or recreate the shortcut target before changing its icon",
+  "failureIds": ["shortcut-target-missing"],
+  "expectedNextActions": ["修复或重新创建快捷方式目标；工具只报告唯一迁移候选，不会自动改写目标。 / Repair or recreate the shortcut target; the tool reports a unique relocated candidate but never rewrites the target automatically."],
+  "requiresBackup": false,
+  "containsRawPath": false,
+  "containsUserFileContent": false
+}

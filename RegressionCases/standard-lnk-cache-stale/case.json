@@ -1,0 +1,17 @@
+{
+  "schema": "appiconchanger.regression-case.v1",
+  "generated": "2026-07-06T03:20:00-07:00",
+  "sourceIssueSchema": "appiconchanger.issue.v2",
+  "appKind": "standard-lnk",
+  "riskLevel": "safe",
+  "inputExtension": ".lnk",
+  "imageExtension": ".png",
+  "expectedPolicy": "transactional-backup-and-restore",
+  "expectedMechanismRule": "standard-lnk: Windows shortcut IconLocation points to an external ICO file",
+  "expectedMechanismStableStrategy": "shortcut-icon + refresh-cache",
+  "failureIds": ["icon-cache-stale"],
+  "expectedNextActions": ["刷新缓存后取消固定并重新固定任务栏图标，必要时重新登录。 / Refresh the cache, unpin and re-pin, then sign in again if needed."],
+  "requiresBackup": true,
+  "containsRawPath": false,
+  "containsUserFileContent": false
+}

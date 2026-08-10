@@ -1,0 +1,17 @@
+{
+  "schema": "appiconchanger.regression-case.v1",
+  "generated": "2026-06-19T20:15:00-07:00",
+  "sourceIssueSchema": "appiconchanger.issue.v2",
+  "appKind": "system-launcher",
+  "riskLevel": "blocked",
+  "inputExtension": ".lnk",
+  "imageExtension": ".png",
+  "expectedPolicy": "shortcut-only",
+  "expectedMechanismRule": "system-launcher: shortcut target is a shared Windows host such as wsl.exe/cmd.exe",
+  "expectedMechanismStableStrategy": "shortcut-icon + refresh-cache only",
+  "failureIds": ["protected-host", "permission-required", "icon-cache-stale"],
+  "expectedNextActions": ["只修改快捷方式；不要修改 Windows、WSL 或浏览器共享宿主。 / Use shortcut-only; do not patch Windows, WSL, or shared browser hosts.", "关闭目标应用并重试；仅在提示时同意一次原生 UAC。 / Close the target and approve one native UAC prompt when requested.", "刷新缓存后取消固定并重新固定任务栏图标，必要时重新登录。 / Refresh the cache, unpin and re-pin, then sign in again if needed."],
+  "requiresBackup": true,
+  "containsRawPath": false,
+  "containsUserFileContent": false
+}

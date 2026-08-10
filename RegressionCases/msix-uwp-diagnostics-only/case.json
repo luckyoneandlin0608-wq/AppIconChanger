@@ -1,0 +1,17 @@
+{
+  "schema": "appiconchanger.regression-case.v1",
+  "generated": "2026-07-06T03:20:00-07:00",
+  "sourceIssueSchema": "appiconchanger.issue.v2",
+  "appKind": "msix-uwp",
+  "riskLevel": "blocked",
+  "inputExtension": ".lnk",
+  "imageExtension": ".png",
+  "expectedPolicy": "diagnostics-only",
+  "expectedMechanismRule": "msix-uwp: shortcut launches a packaged app through shell:AppsFolder",
+  "expectedMechanismStableStrategy": "diagnostics-only by default; MSIX visual assets are experimental and require separate confirmation",
+  "failureIds": ["protected-host"],
+  "expectedNextActions": ["只修改快捷方式；不要修改 Windows、WSL 或浏览器共享宿主。 / Use shortcut-only; do not patch Windows, WSL, or shared browser hosts."],
+  "requiresBackup": false,
+  "containsRawPath": false,
+  "containsUserFileContent": false
+}
