@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$ApplicationPath,
     [string]$ImagePath,
     [string]$LogPath,

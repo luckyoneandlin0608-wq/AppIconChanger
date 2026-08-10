@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$AcceptanceReportPath,
     [string]$FieldEvidenceReportPath,
     [string]$ReportPath,

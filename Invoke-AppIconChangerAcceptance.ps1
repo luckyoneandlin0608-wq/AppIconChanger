@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$SkipGuiSelfTest,
     [switch]$SkipPowerShell7,
     [switch]$SkipInstallerSelfTest,

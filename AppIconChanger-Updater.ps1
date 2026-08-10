@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$SelfIcon,
     [switch]$Worker,
     [string]$ImagePath,

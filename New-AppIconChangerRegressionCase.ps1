@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$IssuePackagePath,
     [string]$DiagnosticsPath,
     [string]$OutputRoot,

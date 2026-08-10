@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string[]]$FieldReportPath = @(),
     [string]$InputRoot,
     [string]$OutputRoot,

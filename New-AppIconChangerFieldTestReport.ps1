@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$PackageRoot,
     [string]$PackageZip,
     [string]$InstallerPath,

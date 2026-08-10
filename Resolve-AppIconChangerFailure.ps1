@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Text,
     [string]$LogPath,
     [string]$OutputPath,

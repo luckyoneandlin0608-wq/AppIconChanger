@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$FieldReportPath,
     [string]$ReportPath,
     [int]$MinimumDevices = 3,
