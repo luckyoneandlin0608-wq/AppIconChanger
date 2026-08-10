@@ -596,6 +596,7 @@ internal static class Program
                 "AppIconChanger.Native.sln",
                 "AppIconChanger.Native.proj",
                 "Build-Release-Native.cmd",
+                "Build-StoreMsix.ps1",
                 "NativeCore/NativeShortcutService.cs",
                 "NativeCore/NativeExeIconService.cs",
                 "NativeGui/AppIconChanger.Gui.csproj",
@@ -612,6 +613,8 @@ internal static class Program
                 "RegressionCases/msix-uwp-diagnostics-only/case.json",
                 "RegressionCases/unsupported-invalid-image/case.json",
                 "RegressionCases/system-launcher-access-cache/case.json",
+                "Resources/ProductIcon.ico",
+                "Resources/ProductIconSource.png",
                 "Resources/Fonts/MaoKenTangYuan.ttf",
                 "Resources/Fonts/OFL-MaoKenTangYuan.txt"
             },
@@ -920,7 +923,7 @@ internal static class Program
     {
         return new string[]
         {
-            ".ps1", ".psm1", ".psd1", ".bat", ".vbs", ".pdb", ".dll"
+            ".psm1", ".psd1", ".bat", ".vbs", ".pdb", ".dll"
         };
     }
 

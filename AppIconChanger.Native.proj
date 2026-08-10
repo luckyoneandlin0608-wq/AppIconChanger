@@ -2,7 +2,7 @@
 <Project ToolsVersion="4.0" DefaultTargets="Package" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
-    <BuildInstanceId Condition="'$(BuildInstanceId)' == ''">$([System.Guid]::NewGuid().ToString('N'))</BuildInstanceId>
+    <BuildInstanceId Condition="'$(BuildInstanceId)' == ''">$([System.Guid]::NewGuid().ToString('N').Substring(0, 8))</BuildInstanceId>
     <OutputRoot Condition="'$(OutputRoot)' == ''">$(MSBuildThisFileDirectory)Builds\AppIconChanger-Native</OutputRoot>
     <NativeBuildCacheRoot>$(MSBuildThisFileDirectory)obj\NativeBuild\</NativeBuildCacheRoot>
     <NativeReleaseStagingRoot>$(MSBuildThisFileDirectory)obj\NativeRelease\</NativeReleaseStagingRoot>
@@ -58,7 +58,8 @@
     <PackageDocuments Include="$(MSBuildThisFileDirectory)KNOWN_LIMITATIONS.md" />
     <PackageDocuments Include="$(MSBuildThisFileDirectory)PROJECT_GOALS_zh-CN.md" />
     <PackageDocuments Include="$(MSBuildThisFileDirectory)EXE_PACKAGE_NOTE_zh-CN.txt" />
-    <PackageResources Include="$(MSBuildThisFileDirectory)Resources\**\*.*" />
+    <PackageResources Include="$(MSBuildThisFileDirectory)Resources\**\*.*"
+                      Exclude="$(MSBuildThisFileDirectory)Resources\ProductIconSource.png" />
     <NativeSourceFiles Include="$(MSBuildThisFileDirectory)AppIconChanger.Native.sln">
       <TargetPath>AppIconChanger.Native.sln</TargetPath>
     </NativeSourceFiles>
@@ -112,6 +113,9 @@
     </NativeSourceFiles>
     <NativeSourceFiles Include="@(PackageResources)">
       <TargetPath>Resources\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)Resources\ProductIconSource.png">
+      <TargetPath>Resources\ProductIconSource.png</TargetPath>
     </NativeSourceFiles>
     <LegacyProjectIntermediateRoots Include="$(MSBuildThisFileDirectory)NativeGui\obj" />
     <LegacyProjectIntermediateRoots Include="$(MSBuildThisFileDirectory)NativeSelfTest\obj" />
