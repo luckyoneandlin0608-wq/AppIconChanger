@@ -75,13 +75,16 @@
     <NativeSourceFiles Include="$(MSBuildThisFileDirectory)Build-Native.cmd;$(MSBuildThisFileDirectory)Build-Installer-Native.cmd;$(MSBuildThisFileDirectory)Build-Release-Native.cmd;$(MSBuildThisFileDirectory)Build-Release-Signed.cmd;$(MSBuildThisFileDirectory)Build-StoreMsix.cmd;$(MSBuildThisFileDirectory)Build-StoreMsix.ps1;$(MSBuildThisFileDirectory)Clean-NativeBuild.cmd;$(MSBuildThisFileDirectory)Build-ExePackage.cmd;$(MSBuildThisFileDirectory)Build-InstallerPackage.cmd">
       <TargetPath>%(Filename)%(Extension)</TargetPath>
     </NativeSourceFiles>
-    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)SIGNING_zh-CN.md">
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)Test-AppIconChangerSignatures.ps1">
       <TargetPath>%(Filename)%(Extension)</TargetPath>
     </NativeSourceFiles>
-    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)STORE_SUBMISSION_zh-CN.md">
-      <TargetPath>%(Filename)%(Extension)</TargetPath>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory).github\workflows\artifact-signing.yml">
+      <TargetPath>.github\workflows\artifact-signing.yml</TargetPath>
     </NativeSourceFiles>
     <NativeSourceFiles Include="$(MSBuildThisFileDirectory)CONTRIBUTING.md;$(MSBuildThisFileDirectory)SECURITY.md">
+      <TargetPath>%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)SIGNING_zh-CN.md;$(MSBuildThisFileDirectory)ARTIFACT_SIGNING_zh-CN.md;$(MSBuildThisFileDirectory)STORE_SUBMISSION_zh-CN.md">
       <TargetPath>%(Filename)%(Extension)</TargetPath>
     </NativeSourceFiles>
     <NativeSourceFiles Include="$(MSBuildThisFileDirectory)StorePackage\AppxManifest.template.xml">
@@ -202,6 +205,35 @@
     <Message Text="[OK] Native installer: $(InstallerOutputRoot)\AppIconChangerSetup.exe" Importance="high" />
   </Target>
 
+  <Target Name="ValidateExistingSignedPackage">
+    <Error Condition="!Exists('$(OutputRoot)\AppIconChanger.exe')" Text="Existing signed package is missing AppIconChanger.exe: $(OutputRoot)" />
+    <Error Condition="!Exists('$(OutputRoot)\AppIconChanger-SelfTest.exe')" Text="Existing signed package is missing AppIconChanger-SelfTest.exe: $(OutputRoot)" />
+    <Error Condition="!Exists('$(OutputRoot)\AppIconChanger-Updater.exe')" Text="Existing signed package is missing AppIconChanger-Updater.exe: $(OutputRoot)" />
+    <Error Condition="!Exists('$(OutputRoot)\AppIconChanger.exe.config')" Text="Existing signed package is missing AppIconChanger.exe.config: $(OutputRoot)" />
+    <Error Condition="!Exists('$(OutputRoot)\AppIconChanger-SelfTest.exe.config')" Text="Existing signed package is missing AppIconChanger-SelfTest.exe.config: $(OutputRoot)" />
+    <Error Condition="!Exists('$(OutputRoot)\AppIconChanger-Updater.exe.config')" Text="Existing signed package is missing AppIconChanger-Updater.exe.config: $(OutputRoot)" />
+  </Target>
+
+  <Target Name="CreateInstallerPayloadFromExistingSignedPackage" DependsOnTargets="ValidateExistingSignedPackage;BuildInstallerTool">
+    <MakeDir Directories="$(InstallerWorkRoot)" />
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; zip &quot;$(OutputRoot)&quot; &quot;$(InstallerPayloadZip)&quot;" />
+  </Target>
+
+  <Target Name="CompileInstallerFromExistingSignedPackage" DependsOnTargets="CreateInstallerPayloadFromExistingSignedPackage">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)NativeInstaller\AppIconChanger.Installer.csproj"
+             Targets="Rebuild"
+             Properties="Configuration=$(Configuration);OutputPath=$(InstallerBuildOutputRoot);PayloadZip=$(InstallerPayloadZip);BaseIntermediateOutputPath=$(BuildIntermediateRoot)NativeInstaller\;IntermediateOutputPath=$(BuildIntermediateRoot)NativeInstaller\$(Configuration)\" />
+  </Target>
+
+  <Target Name="InstallerFromExistingSignedPackage" DependsOnTargets="CompileInstallerFromExistingSignedPackage">
+    <Error Condition="!Exists('$(InstallerBuildOutputRoot)AppIconChangerSetup.exe')" Text="Installer output is missing after compiling from the existing signed package." />
+    <MakeDir Directories="$(InstallerOutputRoot)" />
+    <Copy SourceFiles="$(InstallerBuildOutputRoot)AppIconChangerSetup.exe"
+          DestinationFolder="$(InstallerOutputRoot)"
+          SkipUnchangedFiles="true" />
+    <Message Text="[OK] Unsigned installer built from externally signed payload: $(InstallerOutputRoot)\AppIconChangerSetup.exe" Importance="high" />
+  </Target>
+
   <Target Name="StageNativeSource">
     <MakeDir Directories="$(ReleaseSourceRoot)" />
     <Copy SourceFiles="@(NativeSourceFiles)"
@@ -224,6 +256,25 @@
     <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; manifest &quot;$(ReleaseVersion)&quot; &quot;$(ReleaseManifest)&quot; --authenticode=$(AuthenticodeSigningActive) &quot;$(ReleasePackageZip)&quot; &quot;$(ReleaseInstallerZip)&quot; &quot;$(ReleaseSourceZip)&quot;" />
     <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; verify-manifest &quot;$(ReleaseManifest)&quot; &quot;$(ReleasePackageZip)&quot; &quot;$(ReleaseInstallerZip)&quot; &quot;$(ReleaseSourceZip)&quot;" />
     <Message Text="[OK] Versioned release artifacts: $(ReleaseRoot)" Importance="high" />
+  </Target>
+
+  <Target Name="ValidateExistingExternalSignatures" DependsOnTargets="ValidateExistingSignedPackage">
+    <PropertyGroup>
+      <ExternalSignatureReport Condition="'$(ExternalSignatureReport)' == ''">$(ReleaseRoot)\AppIconChanger-Signatures-$(ReleaseVersion)-$(ReleaseStamp).json</ExternalSignatureReport>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(InstallerOutputRoot)\AppIconChangerSetup.exe')" Text="Externally signed installer is missing: $(InstallerOutputRoot)\AppIconChangerSetup.exe" />
+    <MakeDir Directories="$(ReleaseRoot)" />
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)Test-AppIconChangerSignatures.ps1&quot; -PackageRoot &quot;$(OutputRoot)&quot; -InstallerPath &quot;$(InstallerOutputRoot)\AppIconChangerSetup.exe&quot; -ReportPath &quot;$(ExternalSignatureReport)&quot; -RequireInstaller -RequireSignTool" />
+  </Target>
+
+  <Target Name="ReleaseArtifactsFromExistingSignedBinaries" DependsOnTargets="ValidateExistingExternalSignatures;BuildInstallerTool;StageNativeSource">
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; zip &quot;$(OutputRoot)&quot; &quot;$(ReleasePackageZip)&quot;" />
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; zip &quot;$(InstallerOutputRoot)&quot; &quot;$(ReleaseInstallerZip)&quot;" />
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; zip &quot;$(ReleaseSourceRoot)&quot; &quot;$(ReleaseSourceZip)&quot;" />
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; verify-release &quot;$(ReleasePackageZip)&quot; &quot;$(ReleaseInstallerZip)&quot; &quot;$(ReleaseSourceZip)&quot;" />
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; manifest &quot;$(ReleaseVersion)&quot; &quot;$(ReleaseManifest)&quot; --authenticode=true &quot;$(ReleasePackageZip)&quot; &quot;$(ReleaseInstallerZip)&quot; &quot;$(ReleaseSourceZip)&quot;" />
+    <Exec Command="&quot;$(BuildToolsOutputRoot)AppIconChanger.BuildTools.exe&quot; verify-manifest &quot;$(ReleaseManifest)&quot; &quot;$(ReleasePackageZip)&quot; &quot;$(ReleaseInstallerZip)&quot; &quot;$(ReleaseSourceZip)&quot;" />
+    <Message Text="[OK] Externally signed release artifacts: $(ReleaseRoot)" Importance="high" />
   </Target>
 
   <Target Name="CleanNativeIntermediates">

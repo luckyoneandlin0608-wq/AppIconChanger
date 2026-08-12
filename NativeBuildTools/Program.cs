@@ -298,7 +298,7 @@ internal static class Program
         json.AppendLine("    \"Collect Windows 10/11, six application categories, 100/125/150/200 DPI, standard/admin privilege and SmartScreen/UAC evidence with strong sha256 or https references.\"" + (authenticodeApplied ? string.Empty : ","));
         if (!authenticodeApplied)
         {
-            json.AppendLine("    \"Build the public candidate with Build-Release-Signed.cmd and verify every production EXE with SignTool.\"");
+            json.AppendLine("    \"Build the public candidate with Build-Release-Signed.cmd or the manual Artifact Signing workflow, then verify every production EXE with SignTool.\"");
         }
         json.AppendLine("  ],");
         json.AppendLine("  \"Artifacts\": [");
@@ -596,7 +596,11 @@ internal static class Program
                 "AppIconChanger.Native.sln",
                 "AppIconChanger.Native.proj",
                 "Build-Release-Native.cmd",
+                "Build-Release-Signed.cmd",
                 "Build-StoreMsix.ps1",
+                "Test-AppIconChangerSignatures.ps1",
+                ".github/workflows/artifact-signing.yml",
+                "ARTIFACT_SIGNING_zh-CN.md",
                 "NativeCore/NativeShortcutService.cs",
                 "NativeCore/NativeExeIconService.cs",
                 "NativeGui/AppIconChanger.Gui.csproj",

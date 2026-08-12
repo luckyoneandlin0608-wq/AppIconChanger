@@ -59,7 +59,8 @@ Build-Native.cmd
 ```
 
 源码目录里的 `AppIconChanger-SelfTest.cmd` 是开发便捷入口：它会先确保原生包已构建，再启动 `AppIconChanger-SelfTest.exe`。生产 EXE 包和安装目录不包含这个 `.cmd`，也不会把它当后台运行器。
-`Invoke-AppIconChangerAcceptance.cmd`、`Build-ExePackage.cmd` 和 `Build-ProtectedPackage.cmd` 只保留给源码开发、旧包对照和迁移期验收；稳定内测路径使用 `Build-Release-Native.cmd`，传统 Authenticode 正式签名路径使用 `Build-Release-Signed.cmd`，详细证书与环境变量配置见 `SIGNING_zh-CN.md`。
+`Invoke-AppIconChangerAcceptance.cmd`、`Build-ExePackage.cmd` 和 `Build-ProtectedPackage.cmd` 只保留给源码开发、旧包对照和迁移期验收；稳定内测路径使用 `Build-Release-Native.cmd`。非 Store 的受信任发布可使用 GitHub OIDC + Microsoft Artifact Signing，见 `ARTIFACT_SIGNING_zh-CN.md`；已有 OV/EV 证书库或硬件令牌时，也可继续使用 `Build-Release-Signed.cmd`，见 `SIGNING_zh-CN.md`。
+Artifact Signing 候选会先用 `Test-AppIconChangerSignatures.ps1` 验证三个程序 EXE，再从已签名载荷生成安装器、签名安装器，并要求四个 EXE 的发布者证书一致；工作流不会自动覆盖旧包或创建 GitHub Release。
 
 源码维护还保留一组文档一致性和现场证据入口索引，方便旧验收脚本检查但不进入生产运行链路：`New-AppIconChangerFieldTestReport.cmd`、`Test-AppIconChangerFieldEvidence.cmd`、`Test-AppIconChangerFieldEvidence`、`Merge-AppIconChangerFieldReports.cmd`、`Test-AppIconChangerReleaseReadiness.cmd`。旧脚本报告中的 `Evidence`、`http/https`、`发布就绪 JSON`、`EXE 包入口生成现场测试报告模板`、`RunOptions`、`ReproCommands` 字段仍作为迁移期对照；原生问题包字段包括 `IssueSummaryUsed`、`IssueSummarySchema`、`PrimaryFinding`、`PrimaryFindingId`。
 
@@ -116,7 +117,7 @@ Build-Release-Native.cmd ".\Builds\Release-Candidate" 0.3.2-beta-localization-v1
 
 它会通过 C# / MSBuild 一次生成版本化 EXE 包、安装器包、原生源码包和 SHA256 清单。release manifest 会写入 `RuntimeBackend=native-csharp`、`CoreRuntime=NativeCore`、`PowerShellBackendAllowed=false`、`PowerShellRequired=false`、`NativeRuntimeBoundaryVerified=true`、`ReleaseZipBoundaryVerified=true`、`ProductionPackageBoundaryVerified=true`、`ReadyToPublish=false` 和 `MissingEvidence`。清单还会写入机器可读的 `RuntimeBoundary`：生产包不得包含脚本入口，不允许 shell host 后台子进程，并列出禁止作为后台执行器的 `cmd.exe`、`powershell.exe`、`pwsh.exe` 和 `powershell_ise.exe`；允许的子进程用途必须出现在 `AllowedProductionChildProcessLedger`，目前仅限原生 UAC 自启动、自身图标 Updater/worker、原生卸载清理、Explorer 定位输出文件和 `ie4uinit` 图标缓存刷新。清单中的 `FieldEvidenceRequirements` 会列出 Windows 10/11、六类真实应用、100/125/150/200 DPI、普通/管理员权限、SmartScreen/Defender 和 UAC 取消等发布前必须补齐的现场证据矩阵，并要求每项证据使用 SHA256 或 https 强引用。构建会在生成清单前验证三个 ZIP 的内容边界，并在生成后立刻运行 `verify-manifest`，反向校验清单契约、三个 ZIP 的字节数和 SHA256；如果清单字段缺失、过期或把候选包误标为可发布，构建会失败。EXE 包和源码包必须同时包含 `Resources/Fonts/MaoKenTangYuan.ttf` 与 `Resources/Fonts/OFL-MaoKenTangYuan.txt`，避免 UI 字体或授权文件漏包；源码包还必须包含 `RegressionCases` 下的脱敏 `case.json` 回归基线。验证器会自动扫描 `NativeGui`、`NativeCore`、`NativeUpdater`、`NativeInstaller` 下的全部 C# 运行时源码，不依赖人工维护的不完整文件清单；发现 PowerShell 后台标记、直接启动 `cmd.exe` / `powershell.exe` / `pwsh.exe`，或先把这些宿主保存到变量再交给 `ProcessStartInfo` / `Process.Start` 的写法时立即终止发布。生产运行源码只要出现 `Process.Start` 或 `ProcessStartInfo`，对应文件还必须进入子进程账本并包含用途标记，防止后续把脚本后台或未审计外部进程重新塞回正式包。生成后仍应运行上面的原生 Core 与安装器 self-test，并合并真实设备现场证据后才能把发布状态改为可发布。
 
-发布清单还包含 `Authenticode` 策略。默认内测构建记录 `AppliedDuringBuild=false` 并列出 `authenticode-signature-not-applied`；只有 `Build-Release-Signed.cmd` 在三个原生 EXE 和安装器完成 SHA-256 签名、RFC 3161 时间戳及 `signtool verify /pa /all /v` 验证后，才记录 `AppliedDuringBuild=true`。
+发布清单还包含 `Authenticode` 策略。默认内测构建记录 `AppliedDuringBuild=false` 并列出 `authenticode-signature-not-applied`；只有传统 `Build-Release-Signed.cmd` 或手动 `Artifact-signed release candidate` 工作流在三个原生 EXE 和安装器完成 SHA-256 签名、RFC 3161 时间戳及 `signtool verify /pa /all /v` 验证后，才记录 `AppliedDuringBuild=true`。云签名工作流还要求四个 EXE 的发布者证书 thumbprint 完全一致。
 
 每次顶层 MSBuild 构建都会生成独立 `BuildInstanceId`，并把 C# 项目的中间文件隔离到 `obj\NativeBuild\<配置>\<实例>` 下。这样同时运行普通 EXE 构建和 release 构建时，不会争抢项目本地 `obj\Release`、PDB 或 ResolveAssembly 缓存文件。
 
@@ -318,7 +319,7 @@ AppIconChangerSetup.exe
 %LOCALAPPDATA%\Programs\AppIconChanger
 ```
 
-安装后会创建桌面快捷方式、开始菜单文件夹和当前用户卸载项。`Build-Installer-Native.cmd` 默认生成未签名验收安装器；公开候选必须通过 `Build-Release-Signed.cmd` 完成 Authenticode 签名。构建脚本不会覆盖旧冻结包，也不会修改当前已安装版本。
+安装后会创建桌面快捷方式、开始菜单文件夹和当前用户卸载项。`Build-Installer-Native.cmd` 默认生成未签名验收安装器；公开候选必须通过传统 `Build-Release-Signed.cmd` 或 Artifact Signing 手动工作流完成 Authenticode 签名。构建脚本不会覆盖旧冻结包，也不会修改当前已安装版本。
 
 安装器支持从资源管理器 ZIP 临时目录产生的只读副本直接启动。安装载荷、卸载器和清单会先进入安装目录内的同盘暂存区，安装器会清除复制传播的只读属性，并在修改前预检查全部旧目标；切换过程中任何一步失败都会按相反顺序恢复原文件和原属性。错误弹窗中的 `Failure ID` 会区分目标被占用、已完整回滚和回滚不完整；只有回滚不完整时才保留并显示恢复备份目录。
 

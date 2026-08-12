@@ -161,8 +161,13 @@ try {
         'Build-ProtectedPackage.cmd',
         'Build-StoreMsix.ps1',
         'Build-StoreMsix.cmd',
+        'Build-Release-Signed.cmd',
+        'Test-AppIconChangerSignatures.ps1',
+        '.github\workflows\artifact-signing.yml',
         'StorePackage\AppxManifest.template.xml',
         'STORE_SUBMISSION_zh-CN.md',
+        'SIGNING_zh-CN.md',
+        'ARTIFACT_SIGNING_zh-CN.md',
         'Test-AppIconChangerDocs.ps1',
         'Invoke-AppIconChangerAcceptance.ps1',
         'Invoke-AppIconChangerAcceptance.cmd',
@@ -222,6 +227,9 @@ try {
         'Build-InstallerPackage.cmd',
         'Build-StoreMsix.ps1',
         'STORE_SUBMISSION_zh-CN.md',
+        'ARTIFACT_SIGNING_zh-CN.md',
+        'Artifact-signed release candidate',
+        'Test-AppIconChangerSignatures.ps1',
         '文档一致性',
         'New-AppIconChangerFieldTestReport.cmd',
         'Test-AppIconChangerFieldEvidence.cmd',
@@ -319,6 +327,20 @@ try {
         'UWP / MSIX'
     )) {
         Assert-DocContains -DocumentName 'VALIDATION_zh-CN.md' -Text $validation -Needle $needle
+    }
+
+    $artifactSigning = Read-DocText -RelativePath 'ARTIFACT_SIGNING_zh-CN.md'
+    foreach ($needle in @(
+        'Public Trust',
+        'Artifact Signing Certificate Profile Signer',
+        'repo:luckyoneandlin0608-wq/AppIconChanger:environment:artifact-signing',
+        'AZURE_CLIENT_ID',
+        'ARTIFACT_SIGNING_ENDPOINT',
+        'RFC 3161',
+        'Test-AppIconChangerSignatures.ps1',
+        '不会自动创建 GitHub Release'
+    )) {
+        Assert-DocContains -DocumentName 'ARTIFACT_SIGNING_zh-CN.md' -Text $artifactSigning -Needle $needle
     }
 
     foreach ($needle in @(

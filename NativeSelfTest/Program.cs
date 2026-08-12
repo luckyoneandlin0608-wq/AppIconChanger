@@ -1689,7 +1689,7 @@ internal static class Program
         if (!authenticodeValidated)
         {
             missingEvidence.Add("authenticode-signature");
-            nextActions.Add("使用传统 OV 代码签名证书运行 Build-Release-Signed.cmd，并验证三个程序 EXE 与安装器均由同一证书有效签名。 / Run Build-Release-Signed.cmd with a public OV code-signing certificate and verify that the three program EXEs and installer have valid signatures from the same certificate.");
+            nextActions.Add("使用传统 OV/EV 证书运行 Build-Release-Signed.cmd，或运行手动 Artifact Signing 工作流，并验证三个程序 EXE 与安装器均由同一受信任证书有效签名。 / Run Build-Release-Signed.cmd with an OV/EV certificate or the manual Artifact Signing workflow, then verify that the three program EXEs and installer have valid signatures from the same trusted publisher.");
         }
         StringBuilder json = new StringBuilder();
         json.AppendLine("{");

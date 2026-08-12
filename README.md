@@ -76,6 +76,8 @@ Build a versioned unsigned release candidate:
 Build-Release-Native.cmd ".\Builds\Releases" 0.3.2-beta-localization-v1
 ```
 
+For a publicly trusted non-Store candidate, use either the local OV/EV certificate flow in [SIGNING_zh-CN.md](SIGNING_zh-CN.md) or the manual GitHub OIDC flow in [ARTIFACT_SIGNING_zh-CN.md](ARTIFACT_SIGNING_zh-CN.md). The Artifact Signing workflow signs the three native executables first, builds the installer from those signed files, signs the installer, and rejects mixed or invalid publisher certificates. It does not publish a GitHub Release automatically.
+
 Build a development MSIX after configuring package identity and signing inputs:
 
 ```powershell

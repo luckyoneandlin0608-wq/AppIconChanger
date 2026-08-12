@@ -1,0 +1,166 @@
+name: Artifact-signed release candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version used in artifact file names
+        required: true
+        default: 0.3.2-beta-artifact-signed
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-sign-verify:
+    name: Build, sign and verify
+    runs-on: windows-2022
+    environment: artifact-signing
+    timeout-minutes: 35
+    env:
+      AIC_BUILD_ID: as-${{ github.run_id }}-${{ github.run_attempt }}
+      AIC_PACKAGE_ROOT: ${{ github.workspace }}\artifacts\artifact-signing\Package
+      AIC_INSTALLER_ROOT: ${{ github.workspace }}\artifacts\artifact-signing\Installer
+      AIC_RELEASE_ROOT: ${{ github.workspace }}\artifacts\artifact-signing\Release
+      AIC_RELEASE_VERSION: ${{ inputs.version }}
+      AIC_SIGNATURE_REPORT: ${{ github.workspace }}\artifacts\artifact-signing\signature-verification.json
+      AIC_SELFTEST_REPORT: ${{ github.workspace }}\artifacts\artifact-signing\signed-selftest.json
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce
+
+      - name: Validate signing configuration
+        shell: pwsh
+        env:
+          SIGNING_ENDPOINT: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          SIGNING_ACCOUNT: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          SIGNING_PROFILE: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          AZURE_CLIENT_ID_VALUE: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID_VALUE: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID_VALUE: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          $missing = @()
+          foreach ($name in @(
+            'SIGNING_ENDPOINT',
+            'SIGNING_ACCOUNT',
+            'SIGNING_PROFILE',
+            'AZURE_CLIENT_ID_VALUE',
+            'AZURE_TENANT_ID_VALUE',
+            'AZURE_SUBSCRIPTION_ID_VALUE')) {
+            if ([string]::IsNullOrWhiteSpace((Get-Item -LiteralPath "Env:$name").Value)) {
+              $missing += $name
+            }
+          }
+          if ($missing.Count -gt 0) {
+            throw "Artifact Signing configuration is incomplete: $($missing -join ', ')"
+          }
+          if ($env:SIGNING_ENDPOINT -notmatch '^https://[a-z0-9.-]+\.codesigning\.azure\.net/?$') {
+            throw 'ARTIFACT_SIGNING_ENDPOINT must be an HTTPS codesigning.azure.net endpoint.'
+          }
+          if ($env:RELEASE_VERSION -notmatch '^[0-9A-Za-z][0-9A-Za-z._-]{0,47}$') {
+            throw 'The version input contains unsupported characters or is too long.'
+          }
+
+      - name: Prepare isolated build paths
+        shell: pwsh
+        run: |
+          $stamp = [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')
+          "AIC_RELEASE_STAMP=$stamp" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build unsigned native payload
+        shell: pwsh
+        run: |
+          & msbuild.exe '.\AppIconChanger.Native.proj' /t:Package /p:Configuration=Release "/p:BuildInstanceId=$env:AIC_BUILD_ID" "/p:OutputRoot=$env:AIC_PACKAGE_ROOT"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Sign in to Azure with GitHub OIDC
+        uses: azure/login@d54469830ea7d513b7371e02a077c3ee5cb7b112
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign native payload with Microsoft Artifact Signing
+        uses: azure/artifact-signing-action@c0ae2c1d0c1847ab81ac0ab8521bee597cfedd30
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files: |
+            ${{ env.AIC_PACKAGE_ROOT }}\AppIconChanger.exe
+            ${{ env.AIC_PACKAGE_ROOT }}\AppIconChanger-SelfTest.exe
+            ${{ env.AIC_PACKAGE_ROOT }}\AppIconChanger-Updater.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: App Icon Changer
+          description-url: https://github.com/luckyoneandlin0608-wq/AppIconChanger
+
+      - name: Verify signed native payload
+        shell: powershell
+        run: |
+          & '.\Test-AppIconChangerSignatures.ps1' -PackageRoot $env:AIC_PACKAGE_ROOT -ReportPath $env:AIC_SIGNATURE_REPORT -RequireSignTool
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build installer from signed payload
+        shell: pwsh
+        run: |
+          & msbuild.exe '.\AppIconChanger.Native.proj' /t:InstallerFromExistingSignedPackage /p:Configuration=Release "/p:BuildInstanceId=$env:AIC_BUILD_ID" "/p:OutputRoot=$env:AIC_PACKAGE_ROOT" "/p:InstallerOutputRoot=$env:AIC_INSTALLER_ROOT"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Sign installer with Microsoft Artifact Signing
+        uses: azure/artifact-signing-action@c0ae2c1d0c1847ab81ac0ab8521bee597cfedd30
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files: ${{ env.AIC_INSTALLER_ROOT }}\AppIconChangerSetup.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: App Icon Changer Setup
+          description-url: https://github.com/luckyoneandlin0608-wq/AppIconChanger
+
+      - name: Verify all signed binaries use one publisher
+        shell: powershell
+        run: |
+          $installer = Join-Path $env:AIC_INSTALLER_ROOT 'AppIconChangerSetup.exe'
+          & '.\Test-AppIconChangerSignatures.ps1' -PackageRoot $env:AIC_PACKAGE_ROOT -InstallerPath $installer -RequireInstaller -RequireSignTool -ReportPath $env:AIC_SIGNATURE_REPORT
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Create signed release artifacts and manifest
+        shell: pwsh
+        run: |
+          & msbuild.exe '.\AppIconChanger.Native.proj' /t:ReleaseArtifactsFromExistingSignedBinaries /p:Configuration=Release "/p:BuildInstanceId=$env:AIC_BUILD_ID" "/p:OutputRoot=$env:AIC_PACKAGE_ROOT" "/p:InstallerOutputRoot=$env:AIC_INSTALLER_ROOT" "/p:ReleaseRoot=$env:AIC_RELEASE_ROOT" "/p:ReleaseVersion=$env:AIC_RELEASE_VERSION" "/p:ReleaseStamp=$env:AIC_RELEASE_STAMP" "/p:ExternalSignatureReport=$env:AIC_SIGNATURE_REPORT"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run signed package self-test
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:AIC_INSTALLER_ROOT 'AppIconChangerSetup.exe'
+          $sourceZip = Join-Path $env:AIC_RELEASE_ROOT "AppIconChanger-Source-$($env:AIC_RELEASE_VERSION)-$($env:AIC_RELEASE_STAMP).zip"
+          $manifest = Join-Path $env:AIC_RELEASE_ROOT "AppIconChanger-Release-$($env:AIC_RELEASE_VERSION)-$($env:AIC_RELEASE_STAMP).json"
+          & (Join-Path $env:AIC_PACKAGE_ROOT 'AppIconChanger-SelfTest.exe') -SkipGuiSelfTest -InstallerPath $installer -SourcePackage $sourceZip -ReleaseManifest $manifest -RegressionCases '.\RegressionCases' -ReportPath $env:AIC_SELFTEST_REPORT
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Sign out of Azure
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: az logout
+
+      - name: Upload verified signed candidate
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: AppIconChanger-artifact-signed-${{ github.run_number }}
+          path: artifacts/artifact-signing/
+          if-no-files-found: error
+          retention-days: 30

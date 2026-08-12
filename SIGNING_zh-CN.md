@@ -1,5 +1,7 @@
 # AppIconChanger 传统 Authenticode 签名
 
+这是本机 OV/EV 证书库或硬件令牌的备用路径。推荐的 GitHub OIDC + Microsoft Artifact Signing 流程见 [ARTIFACT_SIGNING_zh-CN.md](ARTIFACT_SIGNING_zh-CN.md)。两条路径都会签署三个程序 EXE 和安装器，并使用同一发布者证书完成验证。
+
 公开发布候选使用受公众信任的 OV 代码签名证书、Windows SDK `SignTool.exe`、SHA-256 文件摘要和 RFC 3161 时间戳。默认构建仍可生成未签名内测包，但发布清单会明确记录 `AppliedDuringBuild=false`，并把签名列为缺失证据。
 
 ## 准备
