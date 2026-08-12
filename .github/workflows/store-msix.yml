@@ -1,0 +1,51 @@
+name: Store MSIX experiment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-safe-mode:
+    name: Build restricted development MSIX
+    runs-on: windows-2022
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build unsigned Store safe-mode package
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:GITHUB_WORKSPACE 'artifacts\StoreMsix'
+          & '.\Build-StoreMsix.ps1' -SkipSigning -OutputRoot $output
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $readinessPath = Join-Path $output 'store-readiness.json'
+          $readiness = Get-Content -LiteralPath $readinessPath -Raw | ConvertFrom-Json
+          if (-not $readiness.packageBuildReady -or
+              -not $readiness.storeSafetyBoundaryValidated -or
+              -not $readiness.storeSelfTestPassed) {
+            throw 'Store package safety/readiness checks failed.'
+          }
+          if ($readiness.featurePolicy.executableResourceMutation -or
+              $readiness.featurePolicy.runtimeAssetMutation -or
+              $readiness.featurePolicy.elevation) {
+            throw 'Store package exposed a forbidden mutation capability.'
+          }
+          if ($readiness.storeSubmissionReady -or $readiness.publicReleaseReady) {
+            throw 'A development-identity MSIX was incorrectly marked ready for publication.'
+          }
+
+      - name: Upload development MSIX and readiness evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppIconChanger-Store-development-unsigned
+          path: artifacts/StoreMsix/
+          if-no-files-found: error
+          retention-days: 7

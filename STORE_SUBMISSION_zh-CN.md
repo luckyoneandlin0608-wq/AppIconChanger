@@ -1,5 +1,7 @@
 # AppIconChanger Microsoft Store / MSIX 发行说明
 
+> **状态：实验线已暂缓。** 当前维护和开源重点是 GitHub 原生桌面完整版。本文保留已经完成的 Store 安全边界、构建证据和未来恢复工作所需条件；开发身份 MSIX 不得描述为可正式提交或公开分发。
+
 ## 当前实现
 
 Store 版是与传统安装器并行的独立发行线，不覆盖旧 ZIP、GitHub Release 或已安装桌面版。

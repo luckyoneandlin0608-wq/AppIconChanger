@@ -125,7 +125,16 @@ try {
     Write-Host '=============================================' -ForegroundColor Cyan
 
     $requiredFiles = @(
+        'README.md',
         'README_zh-CN.md',
+        'CONTRIBUTING.md',
+        'SECURITY.md',
+        'SUPPORT.md',
+        'CODE_OF_CONDUCT.md',
+        'docs\ARCHITECTURE.md',
+        'docs\BUILDING.md',
+        'docs\MAINTAINER_REFERENCE.md',
+        'docs\RELEASING.md',
         'VALIDATION_zh-CN.md',
         'KNOWN_LIMITATIONS.md',
         'PROJECT_GOALS_zh-CN.md',
@@ -217,6 +226,10 @@ try {
     $validation = Read-DocText -RelativePath 'VALIDATION_zh-CN.md'
     $limitations = Read-DocText -RelativePath 'KNOWN_LIMITATIONS.md'
     $goals = Read-DocText -RelativePath 'PROJECT_GOALS_zh-CN.md'
+    $building = Read-DocText -RelativePath 'docs\BUILDING.md'
+    $maintainerReference = Read-DocText -RelativePath 'docs\MAINTAINER_REFERENCE.md'
+    $releasing = Read-DocText -RelativePath 'docs\RELEASING.md'
+    $engineeringDocs = @($readme, $validation, $building, $maintainerReference, $releasing) -join "`n"
 
     foreach ($needle in @(
         $toolVersion,
@@ -275,7 +288,7 @@ try {
         'KNOWN_LIMITATIONS.md',
         'VALIDATION_zh-CN.md'
     )) {
-        Assert-DocContains -DocumentName 'README_zh-CN.md' -Text $readme -Needle $needle
+        Assert-DocContains -DocumentName 'README/validation/build/release documentation' -Text $engineeringDocs -Needle $needle
     }
 
     foreach ($needle in @(

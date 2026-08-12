@@ -253,7 +253,12 @@ try {
 
     $requiredRootFiles = @(
         'PROJECT_GOALS_zh-CN.md',
+        'README.md',
         'README_zh-CN.md',
+        'docs\ARCHITECTURE.md',
+        'docs\BUILDING.md',
+        'docs\MAINTAINER_REFERENCE.md',
+        'docs\RELEASING.md',
         'VALIDATION_zh-CN.md',
         'KNOWN_LIMITATIONS.md',
         'AppIconChanger.Native.proj',
@@ -350,7 +355,8 @@ try {
     Invoke-GoalCheck -Area 'P9 release-acceptance' -Requirement 'Native self-test and build tooling expose release readiness, missing evidence and reproducible next actions.' -Files @(
         @{ File = 'NativeSelfTest\Program.cs'; Contains = @('ReleaseReady', 'ReadyToPublish', 'MissingEvidence', 'FieldEvidenceMissingDetails', 'NextActions', 'InstallerValidated', 'SourcePackageValidated', 'ReleaseManifestValidated', 'RegressionCasesValidated', 'FieldEvidenceReady', '-SourcePackage', '-ReleaseManifest', '-MergeFieldEvidence', '-ValidateFieldEvidence') },
         @{ File = 'NativeBuildTools\Program.cs'; Contains = @('verify-release', 'verify-manifest', 'manifest', 'ReleaseReady', 'ReadyToPublish', 'MissingEvidence', 'FieldEvidenceRequirements', 'RequiredOsFamilies', 'RequiredApplicationCategories', 'RequiredDpiScales', 'RequiredPrivilegeModes', 'RequiredSecurityPrompts', 'StrongEvidenceReferenceRequired', 'field-evidence-security-smartscreen-defender-uac-cancel', 'AllowedProductionChildProcessLedger', 'forbidden entry', 'forbidden PowerShell backend marker', 'forbidden shell host') },
-        @{ File = 'README_zh-CN.md'; Contains = @('发布就绪', 'MissingEvidence', 'FieldEvidenceMissingDetails', '*-sha256=', 'placeholder', '-AttachFieldEvidence', 'privilege', 'security', 'smartscreen-defender', 'uac-cancel') },
+        @{ File = 'README_zh-CN.md'; Contains = @('当前发布状态', 'ReleaseReady', 'ReadyToPublish', 'MissingEvidence', 'FieldEvidenceMissingDetails', '*-sha256=', 'placeholder', '-AttachFieldEvidence', 'os|privilege|app|dpi|security') },
+        @{ File = 'docs\RELEASING.md'; Contains = @('ReleaseReady=true', 'ReadyToPublish=true', 'MissingEvidence', 'SmartScreen/Defender', 'UAC cancellation', 'SHA256') },
         @{ File = 'VALIDATION_zh-CN.md'; Contains = @('ReleaseReady', 'ReadyToPublish', 'MissingEvidence', 'FieldEvidenceMissingDetails', '*-sha256=', 'synthetic', '-AttachFieldEvidence', 'os|privilege|app|dpi|security') }
     ) -ManualEvidence -ManualReason 'Publication remains blocked until external field evidence passes the native release gate.' -NextAction 'Merge and validate field reports, then run AppIconChanger-SelfTest.exe with -InstallerPath, -SourcePackage, -ReleaseManifest, -RegressionCases, -FieldEvidencePath and -RequireFieldEvidence.'
 

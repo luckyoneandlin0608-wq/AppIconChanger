@@ -58,6 +58,9 @@
     <PackageDocuments Include="$(MSBuildThisFileDirectory)KNOWN_LIMITATIONS.md" />
     <PackageDocuments Include="$(MSBuildThisFileDirectory)PROJECT_GOALS_zh-CN.md" />
     <PackageDocuments Include="$(MSBuildThisFileDirectory)EXE_PACKAGE_NOTE_zh-CN.txt" />
+    <PackageDocuments Include="$(MSBuildThisFileDirectory)SUPPORT.md" />
+    <PackageDocuments Include="$(MSBuildThisFileDirectory)CODE_OF_CONDUCT.md" />
+    <PackageStructuredDocuments Include="$(MSBuildThisFileDirectory)docs\*.md" />
     <PackageResources Include="$(MSBuildThisFileDirectory)Resources\**\*.*"
                       Exclude="$(MSBuildThisFileDirectory)Resources\ProductIconSource.png" />
     <NativeSourceFiles Include="$(MSBuildThisFileDirectory)AppIconChanger.Native.sln">
@@ -78,11 +81,20 @@
     <NativeSourceFiles Include="$(MSBuildThisFileDirectory)Test-AppIconChangerSignatures.ps1">
       <TargetPath>%(Filename)%(Extension)</TargetPath>
     </NativeSourceFiles>
-    <NativeSourceFiles Include="$(MSBuildThisFileDirectory).github\workflows\artifact-signing.yml">
-      <TargetPath>.github\workflows\artifact-signing.yml</TargetPath>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory).github\workflows\*.yml">
+      <TargetPath>.github\workflows\%(Filename)%(Extension)</TargetPath>
     </NativeSourceFiles>
-    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)CONTRIBUTING.md;$(MSBuildThisFileDirectory)SECURITY.md">
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory).github\ISSUE_TEMPLATE\*.*">
+      <TargetPath>.github\ISSUE_TEMPLATE\%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory).github\PULL_REQUEST_TEMPLATE.md">
+      <TargetPath>.github\%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)CONTRIBUTING.md;$(MSBuildThisFileDirectory)SECURITY.md;$(MSBuildThisFileDirectory)SUPPORT.md;$(MSBuildThisFileDirectory)CODE_OF_CONDUCT.md">
       <TargetPath>%(Filename)%(Extension)</TargetPath>
+    </NativeSourceFiles>
+    <NativeSourceFiles Include="$(MSBuildThisFileDirectory)docs\*.md">
+      <TargetPath>docs\%(Filename)%(Extension)</TargetPath>
     </NativeSourceFiles>
     <NativeSourceFiles Include="$(MSBuildThisFileDirectory)SIGNING_zh-CN.md;$(MSBuildThisFileDirectory)ARTIFACT_SIGNING_zh-CN.md;$(MSBuildThisFileDirectory)STORE_SUBMISSION_zh-CN.md">
       <TargetPath>%(Filename)%(Extension)</TargetPath>
@@ -158,12 +170,15 @@
     <Error Condition="!Exists('$(BuildOutputRoot)AppIconChanger.exe.config')" Text="Native GUI high-DPI configuration is missing." />
     <Error Condition="!Exists('$(BuildOutputRoot)AppIconChanger-SelfTest.exe.config')" Text="Native self-test high-DPI configuration is missing." />
     <Error Condition="!Exists('$(BuildOutputRoot)AppIconChanger-Updater.exe.config')" Text="Native updater high-DPI configuration is missing." />
-    <MakeDir Directories="$(OutputRoot);$(OutputRoot)\Resources" />
+    <MakeDir Directories="$(OutputRoot);$(OutputRoot)\Resources;$(OutputRoot)\docs" />
     <Copy SourceFiles="$(BuildOutputRoot)AppIconChanger.exe;$(BuildOutputRoot)AppIconChanger-SelfTest.exe;$(BuildOutputRoot)AppIconChanger-Updater.exe;$(BuildOutputRoot)AppIconChanger.exe.config;$(BuildOutputRoot)AppIconChanger-SelfTest.exe.config;$(BuildOutputRoot)AppIconChanger-Updater.exe.config"
           DestinationFolder="$(OutputRoot)"
           SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(PackageDocuments)"
           DestinationFolder="$(OutputRoot)"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(PackageStructuredDocuments)"
+          DestinationFolder="$(OutputRoot)\docs"
           SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(PackageResources)"
           DestinationFolder="$(OutputRoot)\Resources\%(RecursiveDir)"

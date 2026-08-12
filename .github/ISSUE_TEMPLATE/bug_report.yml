@@ -1,0 +1,73 @@
+name: Bug report
+description: Report a reproducible AppIconChanger defect
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach private images, third-party executables, shortcuts, tokens, certificates, or raw diagnostic archives. Security issues must use private vulnerability reporting.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Release version, commit SHA, or SHA256 of the tested executable.
+    validations:
+      required: true
+  - type: dropdown
+    id: target
+    attributes:
+      label: Target mechanism
+      options:
+        - Standard shortcut (.lnk)
+        - Standard EXE
+        - Flutter
+        - Squirrel / Electron
+        - Chrome / Edge PWA
+        - WSL / system launcher
+        - MSIX / UWP / Store
+        - Installer / updater
+        - UI / DPI
+        - Other or unknown
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Windows version, DPI scale, and whether the operation used standard-user or administrator privileges.
+      placeholder: Windows 11 24H2, 150% DPI, standard user
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Provide the smallest repeatable sequence.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include sanitized preflight classification and error text where available.
+    validations:
+      required: true
+  - type: textarea
+    id: rollback
+    attributes:
+      label: Backup and rollback result
+      description: State whether a backup was created and whether recent or selected rollback restored the original hash.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed private paths, credentials, images, application files, and other personal data.
+          required: true

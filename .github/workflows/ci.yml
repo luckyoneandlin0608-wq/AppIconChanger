@@ -63,26 +63,11 @@ jobs:
           & '.\Test-AppIconChangerGoalCoverage.ps1' -ReportPath '.\artifacts\goal-coverage.json' -MarkdownPath '.\artifacts\goal-coverage.md'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Build Store safe-mode MSIX
-        shell: pwsh
-        run: |
-          $output = Join-Path $env:GITHUB_WORKSPACE 'artifacts\StoreMsix'
-          & '.\Build-StoreMsix.ps1' -SkipSigning -OutputRoot $output
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $readiness = Get-Content -LiteralPath (Join-Path $output 'store-readiness.json') -Raw | ConvertFrom-Json
-          if (-not $readiness.packageBuildReady -or -not $readiness.storeSafetyBoundaryValidated -or -not $readiness.storeSelfTestPassed) { throw 'Store package readiness failed.' }
-          if ($readiness.featurePolicy.executableResourceMutation -or $readiness.featurePolicy.runtimeAssetMutation -or $readiness.featurePolicy.elevation) {
-            throw 'Store package exposed a forbidden mutation capability.'
-          }
-          if ($readiness.storeSubmissionReady -or $readiness.publicReleaseReady) {
-            throw 'Development MSIX was incorrectly marked ready for public Store release.'
-          }
-
-      - name: Upload unsigned CI packages
+      - name: Upload unsigned CI package and reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: AppIconChanger-Native-and-Store-unsigned
+          name: AppIconChanger-Native-unsigned
           path: artifacts/
           if-no-files-found: error
           retention-days: 14
