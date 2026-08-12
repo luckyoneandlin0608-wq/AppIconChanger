@@ -7,7 +7,7 @@
 ## 资格与边界
 
 - 公开分发必须使用 Artifact Signing 的 `Public Trust` 证书配置文件；`Public Trust Test` 和 `Private Trust` 不会在普通 Windows 设备上提供同等公众信任。
-- Public Trust 必须先完成 Azure 门户中的身份验证。根据 Microsoft 当前规则，组织适用于美国、加拿大、欧盟和英国，个人开发者适用于美国和加拿大。资格可能调整，应以 Microsoft 最新文档为准。
+- Public Trust 必须先完成 Azure 门户中的身份验证。根据 Microsoft 当前规则，组织适用于美国、加拿大、欧盟、英国、澳大利亚、新西兰、日本、韩国、新加坡、瑞士、挪威和以色列；个人开发者仍只适用于美国和加拿大。资格可能调整，应以 Microsoft 最新文档为准。
 - 签名会让 Windows 显示已验证发布者，并为 SmartScreen 信誉提供稳定身份。新签名本身不保证所有设备立即不再提示，信誉仍需随正常分发积累。
 - Artifact Signing 证书有效期很短，因此流水线强制加入 RFC 3161 时间戳。不得删除时间戳步骤。
 - 正式签名后不得再修改 EXE 图标资源；任何二进制改写都会让签名失效。签名版会继续禁用“本工具图标”写入。
@@ -39,7 +39,7 @@ Subject: repo:luckyoneandlin0608-wq/AppIconChanger:environment:artifact-signing
 Audience: api://AzureADTokenExchange
 ```
 
-在 GitHub 仓库 `Settings > Environments` 新建 `artifact-signing` environment。建议启用 required reviewer，防止普通 push 自动签名。
+在 GitHub 仓库 `Settings > Environments` 新建 `artifact-signing` environment。该环境和工作流都只允许从 `main` 分支执行；建议再启用 required reviewer，防止未经人工确认的签名任务运行。
 
 在该 environment 中添加 Secrets：
 
