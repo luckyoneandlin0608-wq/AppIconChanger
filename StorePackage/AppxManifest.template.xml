@@ -13,7 +13,7 @@
   <Properties>
     <DisplayName>App Icon Changer</DisplayName>
     <PublisherDisplayName>AppIconChanger</PublisherDisplayName>
-    <Description>Change supported Windows shortcut and application icons with backups and rollback.</Description>
+    <Description>Change user shortcut and browser PWA icons with backups and rollback.</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
   <Dependencies>
@@ -33,7 +33,7 @@
       <uap:VisualElements
         AppListEntry="default"
         DisplayName="App Icon Changer"
-        Description="Change supported Windows shortcut and application icons with backups and rollback."
+        Description="Change user shortcut and browser PWA icons with backups and rollback."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

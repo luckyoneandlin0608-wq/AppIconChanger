@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+\.\d+$')]
-    [string]$PackageVersion = '0.3.3.0',
+    [string]$PackageVersion = '0.3.4.0',
 
     [ValidatePattern('^[A-Za-z0-9.-]+$')]
     [string]$IdentityName = 'AppIconChanger.Dev',
@@ -20,6 +20,31 @@ param(
     [switch]$SkipSigning
 )
 
+if ($PSVersionTable.PSEdition -eq 'Core' -and $env:APPICONCHANGER_STORE_BUILD_HOST -ne 'WindowsPowerShell') {
+    $windowsPowerShell = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    if (-not [System.IO.File]::Exists($windowsPowerShell)) {
+        throw "Windows PowerShell 5.1 is required to invoke the Windows SDK MakeAppx tools on this machine: $windowsPowerShell"
+    }
+    $forward = @('-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $MyInvocation.MyCommand.Path,
+        '-PackageVersion', $PackageVersion, '-IdentityName', $IdentityName, '-Publisher', $Publisher,
+        '-PublisherDisplayName', $PublisherDisplayName, '-Architecture', $Architecture)
+    if (-not [string]::IsNullOrWhiteSpace($OutputRoot)) { $forward += @('-OutputRoot', $OutputRoot) }
+    if ($TrustTestCertificate) { $forward += '-TrustTestCertificate' }
+    if ($SkipSigning) { $forward += '-SkipSigning' }
+    $env:APPICONCHANGER_STORE_BUILD_HOST = 'WindowsPowerShell'
+    try {
+        & $windowsPowerShell @forward
+        $hostExitCode = $LASTEXITCODE
+        if ($hostExitCode -ne 0) {
+            throw "Windows PowerShell Store build host failed with exit code $hostExitCode."
+        }
+        return
+    }
+    finally {
+        Remove-Item Env:\APPICONCHANGER_STORE_BUILD_HOST -ErrorAction SilentlyContinue
+    }
+}
+
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
@@ -37,11 +62,14 @@ $assetRoot = Join-Path $packageRoot 'Assets'
 $toolVersion = '10.0.26100.8249'
 $toolRoot = Join-Path $projectRoot ('obj\StoreTools\Microsoft.Windows.SDK.BuildTools.' + $toolVersion)
 $toolContent = Join-Path $toolRoot 'content'
-$makeAppx = Join-Path $toolContent 'bin\10.0.26100.0\x64\makeappx.exe'
-$signTool = Join-Path $toolContent 'bin\10.0.26100.0\x64\signtool.exe'
+$toolSourceRoot = Join-Path $toolContent 'bin\10.0.26100.0\x64'
+$toolExecutionRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('AppIconChanger-StoreTools\' + $toolVersion + '\x64')
+$makeAppx = Join-Path $toolExecutionRoot 'makeappx.exe'
+$signTool = Join-Path $toolExecutionRoot 'signtool.exe'
 $msbuild = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\MSBuild.exe'
 $manifestTemplate = Join-Path $projectRoot 'StorePackage\AppxManifest.template.xml'
 $productIcon = Join-Path $projectRoot 'Resources\ProductIcon.ico'
+$productIconSource = Join-Path $projectRoot 'Resources\ProductIconSource.png'
 $unsignedPublisherOid = 'OID.2.25.311729368913984317654407730594956997722=1'
 
 if ($SkipSigning -and $Publisher -notmatch [regex]::Escape($unsignedPublisherOid)) {
@@ -59,18 +87,23 @@ function Get-Sha256([string]$Path) {
 }
 
 function Ensure-WindowsSdkBuildTools {
-    if ([System.IO.File]::Exists($makeAppx) -and [System.IO.File]::Exists($signTool)) {
-        return
+    $sourceMakeAppx = Join-Path $toolSourceRoot 'makeappx.exe'
+    $sourceSignTool = Join-Path $toolSourceRoot 'signtool.exe'
+    if (-not [System.IO.File]::Exists($sourceMakeAppx) -or -not [System.IO.File]::Exists($sourceSignTool)) {
+        New-Item -ItemType Directory -Force -Path $toolRoot | Out-Null
+        $packagePath = Join-Path $toolRoot 'Microsoft.Windows.SDK.BuildTools.nupkg'
+        $url = 'https://api.nuget.org/v3-flatcontainer/microsoft.windows.sdk.buildtools/' + $toolVersion + '/microsoft.windows.sdk.buildtools.' + $toolVersion + '.nupkg'
+        Write-Host "[INFO] Downloading official Microsoft.Windows.SDK.BuildTools $toolVersion"
+        Invoke-WebRequest -Uri $url -OutFile $packagePath
+        if ([System.IO.Directory]::Exists($toolContent)) {
+            Remove-Item -LiteralPath $toolContent -Recurse -Force
+        }
+        Expand-Archive -LiteralPath $packagePath -DestinationPath $toolContent -Force
     }
-    New-Item -ItemType Directory -Force -Path $toolRoot | Out-Null
-    $packagePath = Join-Path $toolRoot 'Microsoft.Windows.SDK.BuildTools.nupkg'
-    $url = 'https://api.nuget.org/v3-flatcontainer/microsoft.windows.sdk.buildtools/' + $toolVersion + '/microsoft.windows.sdk.buildtools.' + $toolVersion + '.nupkg'
-    Write-Host "[INFO] Downloading official Microsoft.Windows.SDK.BuildTools $toolVersion"
-    Invoke-WebRequest -Uri $url -OutFile $packagePath
-    if ([System.IO.Directory]::Exists($toolContent)) {
-        Remove-Item -LiteralPath $toolContent -Recurse -Force
-    }
-    Expand-Archive -LiteralPath $packagePath -DestinationPath $toolContent -Force
+    Assert-File $sourceMakeAppx 'Downloaded MakeAppx'
+    Assert-File $sourceSignTool 'Downloaded SignTool'
+    New-Item -ItemType Directory -Force -Path $toolExecutionRoot | Out-Null
+    Copy-Item -Path (Join-Path $toolSourceRoot '*') -Destination $toolExecutionRoot -Recurse -Force
     Assert-File $makeAppx 'MakeAppx'
     Assert-File $signTool 'SignTool'
 }
@@ -85,20 +118,14 @@ function New-LogoPng([string]$Destination, [int]$Width, [int]$Height, [int]$Icon
             $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
             $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
             $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-            $icon = New-Object System.Drawing.Icon($productIcon, $IconSize, $IconSize)
+            $sourceImage = [System.Drawing.Image]::FromFile($productIconSource)
             try {
-                $iconBitmap = $icon.ToBitmap()
-                try {
-                    $x = [int](($Width - $IconSize) / 2)
-                    $y = [int](($Height - $IconSize) / 2)
-                    $graphics.DrawImage($iconBitmap, $x, $y, $IconSize, $IconSize)
-                }
-                finally {
-                    $iconBitmap.Dispose()
-                }
+                $x = [int](($Width - $IconSize) / 2)
+                $y = [int](($Height - $IconSize) / 2)
+                $graphics.DrawImage($sourceImage, $x, $y, $IconSize, $IconSize)
             }
             finally {
-                $icon.Dispose()
+                $sourceImage.Dispose()
             }
         }
         finally {
@@ -162,10 +189,43 @@ function Assert-PackageBoundary([string]$Root) {
     foreach ($path in $required) { Assert-File $path 'Required Store payload file' }
 }
 
+function Invoke-StoreModeSelfTest([string]$Executable, [string]$ReportPath) {
+    Assert-File $Executable 'Store GUI self-test executable'
+    $previousDistribution = $env:APPICONCHANGER_DISTRIBUTION
+    Remove-Item -LiteralPath $ReportPath -Force -ErrorAction SilentlyContinue
+    try {
+        $env:APPICONCHANGER_DISTRIBUTION = 'store'
+        Write-Host '[INFO] Running Native GUI/Core self-test with the Store safety boundary forced on.'
+        $arguments = '-SelfTest --language=en-US --result "' + $ReportPath + '"'
+        $process = Start-Process -FilePath $Executable -ArgumentList $arguments -Wait -PassThru
+        if ($process.ExitCode -ne 0) {
+            $detail = if ([System.IO.File]::Exists($ReportPath)) { [System.IO.File]::ReadAllText($ReportPath) } else { '<no diagnostic result>' }
+            throw "Store-mode GUI/Core self-test failed with exit code $($process.ExitCode).`r`n$detail"
+        }
+        Assert-File $ReportPath 'Store GUI self-test report'
+        $detail = [System.IO.File]::ReadAllText($ReportPath)
+        if ($detail.IndexOf('Native GUI and Core Store safety self-test passed.', [StringComparison]::Ordinal) -lt 0) {
+            throw "Store-mode GUI/Core self-test did not record the expected safety-mode success result.`r`n$detail"
+        }
+    }
+    finally {
+        $env:APPICONCHANGER_DISTRIBUTION = $previousDistribution
+    }
+}
+
+function Invoke-NativeTool([string]$FilePath, [string[]]$Arguments, [string]$Description) {
+    Assert-File $FilePath $Description
+    & $FilePath @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "$Description failed with exit code $LASTEXITCODE."
+    }
+}
+
 Add-Type -AssemblyName System.Drawing
 Assert-File $msbuild '.NET Framework MSBuild'
 Assert-File $manifestTemplate 'Store manifest template'
 Assert-File $productIcon 'Product icon'
+Assert-File $productIconSource 'Transparent product icon source'
 Ensure-WindowsSdkBuildTools
 
 New-Item -ItemType Directory -Force -Path $OutputRoot, $buildOutput, $intermediate, $packageRoot, $assetRoot | Out-Null
@@ -174,10 +234,13 @@ $guiProject = Join-Path $projectRoot 'NativeGui\AppIconChanger.Gui.csproj'
 Write-Host '[INFO] Building the native GUI only. Installer, updater and self-test binaries are excluded.'
 & $msbuild $guiProject '/t:Rebuild' '/p:Configuration=Release' "/p:OutputPath=$buildOutput\" "/p:BaseIntermediateOutputPath=$intermediate\" "/p:IntermediateOutputPath=$intermediate\Release\" '/v:minimal' '/nologo'
 if ($LASTEXITCODE -ne 0) { throw "Native GUI build failed with exit code $LASTEXITCODE." }
+$storeSelfTestPath = Join-Path $OutputRoot 'store-selftest.txt'
+Invoke-StoreModeSelfTest (Join-Path $buildOutput 'AppIconChanger.exe') $storeSelfTestPath
 
 Copy-Item -LiteralPath (Join-Path $buildOutput 'AppIconChanger.exe') -Destination $packageRoot
 Copy-Item -LiteralPath (Join-Path $buildOutput 'AppIconChanger.exe.config') -Destination $packageRoot
 Copy-Item -LiteralPath (Join-Path $projectRoot 'Resources') -Destination $packageRoot -Recurse
+Remove-Item -LiteralPath (Join-Path $packageRoot 'Resources\ProductIconSource.png') -Force -ErrorAction SilentlyContinue
 Set-ManifestIdentity $manifestTemplate (Join-Path $packageRoot 'AppxManifest.xml')
 
 New-LogoPng (Join-Path $assetRoot 'StoreLogo.png') 50 50 44
@@ -191,8 +254,7 @@ Assert-PackageBoundary $packageRoot
 $safeIdentity = $IdentityName -replace '[^A-Za-z0-9.-]', '-'
 $msixPath = Join-Path $OutputRoot ("AppIconChanger-Store-$safeIdentity-$PackageVersion-$Architecture.msix")
 if ([System.IO.File]::Exists($msixPath)) { Remove-Item -LiteralPath $msixPath -Force }
-& $makeAppx pack /d $packageRoot /p $msixPath /o
-if ($LASTEXITCODE -ne 0) { throw "MakeAppx failed with exit code $LASTEXITCODE." }
+Invoke-NativeTool $makeAppx @('pack', '/d', $packageRoot, '/p', $msixPath, '/o') 'MakeAppx pack'
 
 $certificatePath = $null
 $certificateThumbprint = $null
@@ -211,8 +273,7 @@ if (-not $SkipSigning) {
             Import-Certificate -FilePath $certificatePath -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' | Out-Null
         }
     }
-    & $signTool sign /fd SHA256 /sha1 $certificate.Thumbprint /s My $msixPath
-    if ($LASTEXITCODE -ne 0) { throw "SignTool failed with exit code $LASTEXITCODE." }
+    Invoke-NativeTool $signTool @('sign', '/fd', 'SHA256', '/sha1', $certificate.Thumbprint, '/s', 'My', $msixPath) 'SignTool'
     $embeddedSignature = Get-AuthenticodeSignature -LiteralPath $msixPath
     $embeddedSignatureStatus = [string]$embeddedSignature.Status
     $embeddedSignerMatched = $null -ne $embeddedSignature.SignerCertificate -and
@@ -228,8 +289,7 @@ if (-not $SkipSigning) {
 }
 
 $unpackRoot = Join-Path $workRoot 'verify-unpacked'
-& $makeAppx unpack /p $msixPath /d $unpackRoot /o
-if ($LASTEXITCODE -ne 0) { throw "MakeAppx verification unpack failed with exit code $LASTEXITCODE." }
+Invoke-NativeTool $makeAppx @('unpack', '/p', $msixPath, '/d', $unpackRoot, '/o') 'MakeAppx verification unpack'
 Assert-PackageBoundary $unpackRoot
 
 $partnerIdentityConfigured = -not [bool]$SkipSigning -and
@@ -241,8 +301,9 @@ if (-not $partnerIdentityConfigured) {
     $storeSubmissionBlockers += 'Reserve the app name in Partner Center and rebuild with its exact Package/Identity/Name and Publisher values.'
 }
 $storeSubmissionBlockers += 'Install and launch the packaged build with a trusted signing chain or a Partner Center-signed package, then record packaged activation evidence.'
+$storeSubmissionBlockers += 'Provide an accurate Partner Center justification for the restricted runFullTrust capability and pass Microsoft certification.'
 $readiness = [ordered]@{
-    schema = 'appiconchanger.store-package.v2'
+    schema = 'appiconchanger.store-package.v3'
     generatedAt = (Get-Date).ToString('o')
     packageVersion = $PackageVersion
     identityName = $IdentityName
@@ -250,6 +311,27 @@ $readiness = [ordered]@{
     publisherDisplayName = $PublisherDisplayName
     architecture = $Architecture
     distributionMode = 'store-msix-safe'
+    storeSafetyBoundaryValidated = $true
+    storeSelfTestPassed = $true
+    storeSelfTestReport = [System.IO.Path]::GetFileName($storeSelfTestPath)
+    featurePolicy = [ordered]@{
+        userShortcutIcon = $true
+        browserPwaIconSource = $true
+        shortcutAndPwaRollback = $true
+        diagnostics = $true
+        executableResourceMutation = $false
+        executableRollback = $false
+        runtimeAssetMutation = $false
+        genericAssetScanning = $false
+        protectedLocationWrites = $false
+        elevation = $false
+        selfMutation = $false
+        otherMsixUwpMutation = $false
+    }
+    trustLevel = 'mediumIL'
+    fullTrustCapabilityDeclared = $true
+    fullTrustCapabilityJustification = 'Required to run the existing native WinForms desktop process. The Store safety boundary blocks elevation, executable mutation, runtime-asset mutation, protected locations, self-mutation, and other MSIX/UWP writes.'
+    fullTrustCapabilityApprovedByMicrosoft = $false
     partnerIdentityConfigured = $partnerIdentityConfigured
     locallySigned = -not [bool]$SkipSigning
     embeddedSignaturePresent = -not [bool]$SkipSigning
@@ -274,7 +356,11 @@ $readiness = [ordered]@{
     storeSubmissionReady = $false
     publicReleaseReady = $false
     storeSubmissionBlockers = $storeSubmissionBlockers
-    publicReleaseBlockers = @('Microsoft Store certification and Microsoft-signed distribution package are not complete.')
+    publicReleaseBlockers = @(
+        'Partner Center product identity and listing are not complete.',
+        'The restricted runFullTrust capability has not been approved by Microsoft.',
+        'Microsoft Store certification and Microsoft-signed distribution package are not complete.'
+    )
 }
 $readinessPath = Join-Path $OutputRoot 'store-readiness.json'
 $readiness | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $readinessPath -Encoding UTF8
@@ -284,6 +370,33 @@ $shaPath = Join-Path $OutputRoot 'SHA256SUMS.txt'
     ((Get-Sha256 $msixPath) + '  ' + [System.IO.Path]::GetFileName($msixPath))
     if ($certificatePath) { (Get-Sha256 $certificatePath) + '  ' + [System.IO.Path]::GetFileName($certificatePath) }
 ) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Set-Content -LiteralPath $shaPath -Encoding ASCII
+
+$notesPath = Join-Path $OutputRoot 'STORE_DEVELOPMENT_PACKAGE_NOTICE.txt'
+@"
+AppIconChanger Microsoft Store development package
+==================================================
+
+This is a local development MSIX, not a Microsoft Store submission package.
+It uses the development identity '$IdentityName' and has not passed Partner Center certification.
+
+Allowed by the Store safety boundary:
+- User-directory .lnk shortcut icons
+- Dedicated Chrome/Edge PWA icon source, MD5 and shortcut synchronization
+- Shortcut/PWA backup, rollback and diagnostics
+
+Blocked by the Store safety boundary:
+- All EXE resource mutation and EXE rollback
+- Runtime or generic asset mutation
+- Protected-directory writes and UAC
+- Self-mutation and writes to other MSIX/UWP packages
+
+正式提交前必须使用 Partner Center 的精确产品身份重新构建，并通过 runFullTrust 能力审核和 Microsoft 认证。
+开发测试证书不能作为公开发布证书，也不应向其他用户分发。
+
+Package SHA256: $(Get-Sha256 $msixPath)
+Readiness report: store-readiness.json
+Store self-test report: store-selftest.txt
+"@ | Set-Content -LiteralPath $notesPath -Encoding UTF8
 
 Write-Host "[OK] Store MSIX: $msixPath"
 Write-Host "[OK] SHA256: $(Get-Sha256 $msixPath)"

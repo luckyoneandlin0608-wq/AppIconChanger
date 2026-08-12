@@ -944,8 +944,8 @@ internal sealed class NativeMainForm : Form
 
         Label subtitle = NewHintLabel(storeMode
             ? NativeLocalizationService.Text(
-                "Microsoft Store 安全模式：不申请管理员权限，不修改受保护位置或签名 EXE；支持用户目录快捷方式、PWA 和安全便携程序。",
-                "Microsoft Store safe mode: no elevation and no protected or signed EXE changes; user shortcuts, PWAs, and safe portable apps remain supported.")
+                "Microsoft Store 安全模式：仅修改用户目录快捷方式和浏览器 PWA 图标；不申请管理员权限，不写入 EXE 或运行时资产。",
+                "Microsoft Store safe mode: user shortcuts and browser PWA icons only; no elevation, EXE writes, or runtime-asset writes.")
             : NativeLocalizationService.Text(
                 "先拖入桌面快捷方式，再选择图片；增强项用于任务栏和托盘图标。原生核心运行，不依赖 PowerShell 后端。",
                 "Drop a desktop shortcut first, then choose an image. Enhanced options cover taskbar and tray icons. Native Core runs without a PowerShell backend."));
@@ -1917,9 +1917,10 @@ internal sealed class NativeMainForm : Form
         {
             throw new InvalidOperationException("Native GUI self-test failed: empty target actions or unsupported-target message are invalid.");
         }
-        if (!detectionTypeLabel.Text.Contains(L("等待选择目标应用", "waiting for target app")) ||
-            !string.IsNullOrWhiteSpace(exeOptionReasonLabel.Text) ||
-            !string.IsNullOrWhiteSpace(runtimeOptionReasonLabel.Text))
+        bool resetReasonsValid = storeMode
+            ? !string.IsNullOrWhiteSpace(exeOptionReasonLabel.Text) && !string.IsNullOrWhiteSpace(runtimeOptionReasonLabel.Text)
+            : string.IsNullOrWhiteSpace(exeOptionReasonLabel.Text) && string.IsNullOrWhiteSpace(runtimeOptionReasonLabel.Text);
+        if (!detectionTypeLabel.Text.Contains(L("等待选择目标应用", "waiting for target app")) || !resetReasonsValid)
         {
             throw new InvalidOperationException("Native GUI self-test failed: detection reset state is invalid.");
         }
@@ -1956,7 +1957,7 @@ internal sealed class NativeMainForm : Form
             throw new InvalidOperationException("Native GUI self-test failed: mechanism summary did not include the stable shortcut-only rule.");
         }
         bool launcherExeReasonValid = storeMode
-            ? exeOptionReasonLabel.Text.Contains(L("签名 EXE 或受保护 EXE", "Signed or protected EXEs"))
+            ? exeOptionReasonLabel.Text.Contains(L("不修改任何 EXE", "never patches any EXE"))
             : exeOptionReasonLabel.Text.Contains(L("宿主 EXE", "Shared host EXEs"));
         if (!launcherExeReasonValid ||
             string.IsNullOrWhiteSpace(runtimeOptionReasonLabel.Text) ||
@@ -2810,11 +2811,24 @@ internal sealed class NativeMainForm : Form
         detectionRiskLabel.ForeColor = DetectionHintTextColor;
         detectionDisabledLabel.ForeColor = DetectionHintTextColor;
         applyButton.Enabled = true;
-        selectAllBox.Enabled = true;
-        patchExeBox.Enabled = true;
-        patchRuntimeBox.Enabled = true;
-        experimentalAssetsBox.Enabled = true;
+        selectAllBox.Enabled = !storeMode;
+        patchExeBox.Enabled = !storeMode;
+        patchRuntimeBox.Enabled = !storeMode;
+        experimentalAssetsBox.Enabled = !storeMode;
         experimentalStoreBox.Enabled = !storeMode;
+        if (storeMode)
+        {
+            selectAllBox.Checked = false;
+            patchExeBox.Checked = false;
+            patchRuntimeBox.Checked = false;
+            experimentalAssetsBox.Checked = false;
+            experimentalStoreBox.Checked = false;
+            experimentalDepthBox.Enabled = false;
+            SetOptionReason(selectAllReasonLabel, L("Store 版仅提供快捷方式和浏览器 PWA 的安全图标流程。", "The Store edition only provides safe shortcut and browser-PWA icon flows."));
+            SetOptionReason(exeOptionReasonLabel, L("Store 版不修改任何 EXE 图标资源。", "The Store edition never patches EXE icon resources."));
+            SetOptionReason(runtimeOptionReasonLabel, L("Store 版不修改应用运行时资产。", "The Store edition never modifies application runtime assets."));
+            SetOptionReason(experimentalOptionReasonLabel, L("Store 版关闭深度资产扫描和其他应用包写入。", "The Store edition disables deep asset scanning and writes to other app packages."));
+        }
         UpdateRefreshRequirement();
         UpdateTargetActionState();
     }
@@ -2848,10 +2862,11 @@ internal sealed class NativeMainForm : Form
 
         bool blocked = lastDetectionInfo != null && string.Equals(lastDetectionInfo.RiskLevel, "blocked", StringComparison.OrdinalIgnoreCase);
         if (storeMode && IsStoreApplyBlocked()) blocked = true;
+        bool storeRollbackSupported = !storeMode || IsStoreShortcutOrPwaTarget();
         applyButton.Enabled = hasTarget && !blocked;
         precheckButton.Enabled = hasTarget;
-        rollbackLatestButton.Enabled = hasTarget;
-        rollbackSelectedButton.Enabled = hasTarget;
+        rollbackLatestButton.Enabled = hasTarget && storeRollbackSupported;
+        rollbackSelectedButton.Enabled = hasTarget && storeRollbackSupported;
         refreshBackupsButton.Enabled = hasTarget;
         openExeFolderButton.Enabled = hasTarget;
     }
@@ -3459,9 +3474,22 @@ internal sealed class NativeMainForm : Form
 
         experimentalStoreBox.Checked = false;
         experimentalStoreBox.Enabled = false;
+        if (info.HasDisabledAction("target-repair-required"))
+        {
+            selectAllBox.Checked = false;
+            selectAllBox.Enabled = false;
+            patchExeBox.Checked = false;
+            patchExeBox.Enabled = false;
+            patchRuntimeBox.Checked = false;
+            patchRuntimeBox.Enabled = false;
+            experimentalAssetsBox.Checked = false;
+            experimentalAssetsBox.Enabled = false;
+            experimentalDepthBox.Enabled = false;
+            return;
+        }
         string inputPath = GetAppPathOrEmpty();
         bool inputProtected = !string.IsNullOrWhiteSpace(inputPath) && NativeDistributionService.IsProtectedLocation(inputPath);
-        bool exeBlocked = !pwaTarget && IsStoreExeMutationBlocked(info);
+        bool exeBlocked = !pwaTarget && !string.IsNullOrWhiteSpace(info.ResolvedExe);
         if (inputProtected)
         {
             selectAllBox.Checked = false;
@@ -3491,26 +3519,10 @@ internal sealed class NativeMainForm : Form
             experimentalAssetsBox.Checked = false;
             experimentalAssetsBox.Enabled = false;
             experimentalDepthBox.Enabled = false;
-            SetOptionReason(selectAllReasonLabel, L("Store 安全模式已禁用会修改受保护位置或第三方签名 EXE 的增强项。", "Store safe mode disabled enhanced actions that would modify a protected or third-party signed EXE."));
-            SetOptionReason(exeOptionReasonLabel, L("签名 EXE 或受保护 EXE 不会被修改；若输入为用户快捷方式，仍可使用基础图标方案。", "Signed or protected EXEs are not patched; a user shortcut can still use shortcut-only mode."));
-            SetOptionReason(runtimeOptionReasonLabel, L("该增强流程与 EXE 修改绑定，Store 版已整体阻断。", "This enhanced flow is coupled to EXE patching and is blocked in the Store edition."));
-            SetOptionReason(experimentalOptionReasonLabel, L("Store 发行版不对该目标进行深度资源写入。", "The Store edition does not perform deep resource writes for this target."));
-        }
-    }
-
-    private bool IsStoreExeMutationBlocked(DetectionInfo info)
-    {
-        if (!storeMode || info == null || string.IsNullOrWhiteSpace(info.ResolvedExe)) return false;
-        if (NativeDistributionService.IsProtectedLocation(info.ResolvedExe)) return true;
-        if (NativeAuthenticodeService.IsSignedStatus(info.SignatureStatus)) return true;
-        try
-        {
-            NativeAuthenticodeInfo signature = NativeAuthenticodeService.Probe(info.ResolvedExe);
-            return signature.HasEmbeddedSignature || NativeAuthenticodeService.IsSignedStatus(signature.Status);
-        }
-        catch
-        {
-            return true;
+            SetOptionReason(selectAllReasonLabel, L("Store 版仅允许快捷方式或浏览器 PWA 图标流程，已关闭所有程序本体增强项。", "The Store edition only allows shortcut or browser-PWA icon flows; all app-binary enhancements are disabled."));
+            SetOptionReason(exeOptionReasonLabel, L("Store 版不修改任何 EXE；若输入为用户快捷方式，仍可使用基础图标方案。", "The Store edition never patches any EXE; a user shortcut can still use shortcut-only mode."));
+            SetOptionReason(runtimeOptionReasonLabel, L("Store 版不修改 EXE 旁的托盘、框架或运行时图标资产。", "The Store edition does not modify tray, framework, or runtime icon assets beside an EXE."));
+            SetOptionReason(experimentalOptionReasonLabel, L("Store 版不执行通用或深度资源扫描写入。", "The Store edition does not perform generic or deep resource-scan writes."));
         }
     }
 
@@ -3522,7 +3534,15 @@ internal sealed class NativeMainForm : Form
         if (NativeDistributionService.IsProtectedLocation(inputPath)) return true;
         if (IsNativePwaTarget()) return false;
         bool directExe = string.Equals(Path.GetExtension(inputPath), ".exe", StringComparison.OrdinalIgnoreCase);
-        return (directExe || UseAdvanced()) && IsStoreExeMutationBlocked(lastDetectionInfo);
+        return directExe || UseAdvanced();
+    }
+
+    private bool IsStoreShortcutOrPwaTarget()
+    {
+        if (!storeMode) return true;
+        string inputPath = GetAppPathOrEmpty();
+        if (string.IsNullOrWhiteSpace(inputPath) || NativeDistributionService.IsProtectedLocation(inputPath)) return false;
+        return string.Equals(Path.GetExtension(inputPath), ".lnk", StringComparison.OrdinalIgnoreCase);
     }
 
     private void ValidateStoreApplyPolicy()
@@ -3533,6 +3553,10 @@ internal sealed class NativeMainForm : Form
         if (experimentalStoreBox.Checked)
         {
             throw new InvalidOperationException(L("Microsoft Store 发行版不修改其他 MSIX/UWP 应用包。", "The Microsoft Store edition does not modify other MSIX/UWP app packages."));
+        }
+        if (string.Equals(Path.GetExtension(inputPath), ".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            NativeDistributionService.EnsureStoreExecutablePatchAllowed(inputPath);
         }
         if (UseAdvanced() && !IsNativePwaTarget())
         {
@@ -3665,10 +3689,11 @@ internal sealed class NativeMainForm : Form
         if (storeMode)
         {
             NativeDistributionService.EnsureStorePathAllowed(profile.InputPath, "modify");
-            if (profile.PatchExe)
+            bool shortcutInput = string.Equals(Path.GetExtension(profile.InputPath), ".lnk", StringComparison.OrdinalIgnoreCase);
+            if (!shortcutInput || profile.PatchExe || profile.PatchRuntimeAssets || profile.ExperimentalAssets)
             {
                 string resolvedExe = status.Detection == null ? profile.ResolvedExe : status.Detection.ResolvedExe;
-                NativeDistributionService.EnsureStoreExecutablePatchAllowed(resolvedExe);
+                NativeDistributionService.EnsureStoreExecutableMutationAllowed(resolvedExe, "modify");
             }
         }
 
@@ -3780,7 +3805,14 @@ internal sealed class NativeMainForm : Form
             RequireAppPath();
             AutoDetectTarget(false);
             string text;
-            if (IsNativePwaTarget())
+            bool storeDirectExe = storeMode && string.Equals(Path.GetExtension(GetAppPath()), ".exe", StringComparison.OrdinalIgnoreCase);
+            if (storeDirectExe)
+            {
+                text = L(
+                    "AppIconChanger Store 预检查\r\n============================\r\n[BLOCKED] 已识别程序 EXE，但 Store 版仅提供诊断，不修改或回滚 EXE 与运行时资产。请改选用户目录中的 .lnk 快捷方式。",
+                    "AppIconChanger Store plan\r\n=========================\r\n[BLOCKED] The executable was identified, but the Store edition is diagnostics-only for EXEs and never patches or restores EXE/runtime assets. Select a user .lnk shortcut instead.");
+            }
+            else if (IsNativePwaTarget())
             {
                 text = NativePwaService.Plan(GetAppPath(), GetImagePathOrEmpty());
             }
@@ -3799,7 +3831,7 @@ internal sealed class NativeMainForm : Form
 
             string resolvedExe = lastDetectionInfo == null ? string.Empty : lastDetectionInfo.ResolvedExe;
             text += "\r\n\r\nStore / distribution policy\r\n---------------------------\r\n" +
-                NativeDistributionService.BuildPolicyReport(GetAppPath(), resolvedExe, UseAdvanced());
+                NativeDistributionService.BuildPolicyReport(GetAppPath(), resolvedExe, storeDirectExe || UseAdvanced());
 
             AppendLog(text);
             MessageBox.Show(this, NativeLocalizationService.LocalizeDisplayText(TrimForDialog(text)), L("预检查结果", "Plan result"), MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -5559,6 +5591,13 @@ internal sealed class NativeMainForm : Form
                 args.Add("-RestoreLatest");
             }
 
+            if (storeMode && selectedBackupItem != null &&
+                !string.Equals(selectedBackupItem.BackupType, "pwa", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(selectedBackupItem.BackupType, "shortcut-only", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(L("Store 版只能回滚快捷方式或 PWA 备份；EXE 和运行时资产备份请使用桌面完整版。", "The Store edition can only restore shortcut or PWA backups. Use the full desktop edition for EXE or runtime-asset backups."));
+            }
+
             if (lastDetectionInfo != null &&
                 string.Equals(lastDetectionInfo.ExecutionKind, "system-launcher", StringComparison.OrdinalIgnoreCase))
             {
@@ -6236,15 +6275,20 @@ internal static class Program
                 NativeAppDetectionService.SelfTest();
                 NativeAuthenticodeService.SelfTest();
                 NativePwaService.SelfTest();
-                NativeExeIconService.SelfTest();
                 NativeDiagnosticsService.SelfTest();
                 NativeBackupMaintenanceService.SelfTest();
-                NativeSelfIconUpdaterService.SelfTest();
                 NativeCompatibilityCatalog.SelfTest();
-                NativeManagedAppProfileService.SelfTest();
-                NativeManagedAppDriftService.SelfTest();
+                if (!NativeDistributionService.IsStoreMode)
+                {
+                    NativeExeIconService.SelfTest();
+                    NativeSelfIconUpdaterService.SelfTest();
+                    NativeManagedAppProfileService.SelfTest();
+                    NativeManagedAppDriftService.SelfTest();
+                }
                 NativeManagedAppReapplyService.SelfTest();
-                string selfTestOutput = "Native Core self-test passed.";
+                string selfTestOutput = NativeDistributionService.IsStoreMode
+                    ? "Native Core Store safety self-test passed."
+                    : "Native Core self-test passed.";
                 WriteNativeCommandResult(GetArgValue(args, "--result"), selfTestOutput);
                 Console.WriteLine(selfTestOutput);
                 return 0;
@@ -6301,18 +6345,25 @@ internal static class Program
                         NativeAppDetectionService.SelfTest();
                         NativeAuthenticodeService.SelfTest();
                         NativePwaService.SelfTest();
-                        NativeExeIconService.SelfTest();
                         NativeDiagnosticsService.SelfTest();
                         NativeBackupMaintenanceService.SelfTest();
-                        NativeSelfIconUpdaterService.SelfTest();
                         NativeCompatibilityCatalog.SelfTest();
-                        NativeManagedAppProfileService.SelfTest();
-                        NativeManagedAppDriftService.SelfTest();
+                        if (!NativeDistributionService.IsStoreMode)
+                        {
+                            NativeExeIconService.SelfTest();
+                            NativeSelfIconUpdaterService.SelfTest();
+                            NativeManagedAppProfileService.SelfTest();
+                            NativeManagedAppDriftService.SelfTest();
+                        }
                         NativeManagedAppReapplyService.SelfTest();
                         NativeSettingsService.SelfTest();
                         NativeLocalizationService.SelfTest();
                         form.AssertSelfTest();
-                        Console.WriteLine("Native GUI and Core self-test passed.");
+                        string guiSelfTestOutput = NativeDistributionService.IsStoreMode
+                            ? "Native GUI and Core Store safety self-test passed."
+                            : "Native GUI and Core self-test passed.";
+                        WriteNativeCommandResult(GetArgValue(args, "--result"), guiSelfTestOutput);
+                        Console.WriteLine(guiSelfTestOutput);
                         return 0;
                     }
 

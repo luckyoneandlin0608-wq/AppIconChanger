@@ -65,8 +65,8 @@ internal static class NativeDistributionService
         if (IsStoreMode)
         {
             throw new System.InvalidOperationException(
-                "Microsoft Store 安全模式禁止申请管理员权限。请选择用户可写位置中的快捷方式、PWA 或未签名便携程序。 / " +
-                "Microsoft Store safe mode never requests administrator permission. Choose a shortcut, PWA, or unsigned portable app in a user-writable location.");
+                "Microsoft Store 安全模式禁止申请管理员权限。请选择用户目录中的快捷方式或浏览器 PWA。 / " +
+                "Microsoft Store safe mode never requests administrator permission. Choose a shortcut or browser PWA in a user-writable location.");
         }
     }
 
@@ -88,15 +88,22 @@ internal static class NativeDistributionService
 
     public static void EnsureStoreExecutablePatchAllowed(string exePath)
     {
+        EnsureStoreExecutableMutationAllowed(exePath, "modify");
+    }
+
+    public static void EnsureStoreExecutableRestoreAllowed(string exePath)
+    {
+        EnsureStoreExecutableMutationAllowed(exePath, "restore");
+    }
+
+    public static void EnsureStoreExecutableMutationAllowed(string exePath, string operation)
+    {
         if (!IsStoreMode) return;
-        EnsureStorePathAllowed(exePath, "modify");
-        NativeAuthenticodeInfo signature = NativeAuthenticodeService.Probe(exePath);
-        if (signature.HasEmbeddedSignature || NativeAuthenticodeService.IsSignedStatus(signature.Status))
-        {
-            throw new System.InvalidOperationException(
-                "Microsoft Store 安全模式不会修改带数字签名的 EXE，因为资源写入会破坏第三方签名。可改用仅快捷方式图标。 / " +
-                "Microsoft Store safe mode does not patch signed executables because resource changes invalidate third-party signatures. Use shortcut-only mode instead.");
-        }
+        string fullPath = NormalizePath(exePath);
+        throw new System.InvalidOperationException(
+            "Microsoft Store 安全模式不" + LocalizeOperation(operation) + "任何 EXE 或其运行时资产。仅支持用户目录快捷方式和浏览器 PWA 的专用图标源。目标：" +
+            (string.IsNullOrWhiteSpace(fullPath) ? "<unknown>" : fullPath) + "。 / " +
+            "Microsoft Store safe mode does not " + NormalizeOperation(operation) + " any executable or its runtime assets. Only user shortcuts and dedicated browser PWA icon sources are supported.");
     }
 
     public static bool IsProtectedLocation(string path)
@@ -155,9 +162,9 @@ internal static class NativeDistributionService
         {
             report.AppendLine("[BLOCKED] The selected input is in a protected or shared location.");
         }
-        else if (patchesExe && (exeProtected || signed))
+        else if (patchesExe)
         {
-            report.AppendLine("[BLOCKED] Store mode cannot patch this EXE; shortcut-only mode may still be available.");
+            report.AppendLine("[BLOCKED] Store mode never patches or restores EXE resources or runtime assets; shortcut-only or browser-PWA mode may still be available.");
         }
         else
         {
@@ -169,7 +176,6 @@ internal static class NativeDistributionService
     public static void SelfTest()
     {
         string previous = System.Environment.GetEnvironmentVariable(DistributionEnvironmentVariable, System.EnvironmentVariableTarget.Process);
-        string signedFixtureRoot = null;
         try
         {
             System.Environment.SetEnvironmentVariable(DistributionEnvironmentVariable, "store", System.EnvironmentVariableTarget.Process);
@@ -193,47 +199,25 @@ internal static class NativeDistributionService
                 throw new System.InvalidOperationException("A normal LocalAppData path was incorrectly classified as protected.");
             }
 
-            string systemDirectory = System.Environment.GetFolderPath(System.Environment.SpecialFolder.System);
-            string[] signedSources = new string[]
-            {
-                System.IO.Path.Combine(systemDirectory, "MpSigStub.exe"),
-                System.IO.Path.Combine(systemDirectory, "MRT.exe"),
-                System.IO.Path.Combine(systemDirectory, "regedit.exe"),
-                System.IO.Path.Combine(systemDirectory, "notepad.exe"),
-                System.IO.Path.Combine(systemDirectory, "cmd.exe")
-            };
-            signedFixtureRoot = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "AppIconChanger-StorePolicy-Test-" + System.Guid.NewGuid().ToString("N"));
-            System.IO.Directory.CreateDirectory(signedFixtureRoot);
-            for (int signedIndex = 0; signedIndex < signedSources.Length; signedIndex++)
-            {
-                string signedSource = signedSources[signedIndex];
-                if (!System.IO.File.Exists(signedSource)) continue;
-                string signedFixture = System.IO.Path.Combine(signedFixtureRoot, "signed-fixture-" + signedIndex.ToString() + ".exe");
-                System.IO.File.Copy(signedSource, signedFixture, true);
-                NativeAuthenticodeInfo copiedSignature = NativeAuthenticodeService.Probe(signedFixture);
-                if (!copiedSignature.HasEmbeddedSignature && !NativeAuthenticodeService.IsSignedStatus(copiedSignature.Status))
-                {
-                    System.IO.File.Delete(signedFixture);
-                    continue;
-                }
-                bool signedExecutableBlocked = false;
-                try { EnsureStoreExecutablePatchAllowed(signedFixture); }
-                catch (System.InvalidOperationException) { signedExecutableBlocked = true; }
-                if (!signedExecutableBlocked) throw new System.InvalidOperationException("Store mode did not block a signed executable in a user-writable test location.");
-                break;
-            }
+            string portableFixture = System.IO.Path.Combine(local, "AppIconChanger-Test", "unsigned-portable.exe");
+            bool executablePatchBlocked = false;
+            try { EnsureStoreExecutablePatchAllowed(portableFixture); }
+            catch (System.InvalidOperationException) { executablePatchBlocked = true; }
+            if (!executablePatchBlocked) throw new System.InvalidOperationException("Store mode did not block an EXE patch in a user-writable location.");
+
+            bool executableRestoreBlocked = false;
+            try { EnsureStoreExecutableRestoreAllowed(portableFixture); }
+            catch (System.InvalidOperationException) { executableRestoreBlocked = true; }
+            if (!executableRestoreBlocked) throw new System.InvalidOperationException("Store mode did not block an EXE restore in a user-writable location.");
 
             System.Environment.SetEnvironmentVariable(DistributionEnvironmentVariable, "desktop", System.EnvironmentVariableTarget.Process);
             if (IsStoreMode) throw new System.InvalidOperationException("Desktop distribution override was ignored.");
+            EnsureStoreExecutablePatchAllowed(portableFixture);
+            EnsureStoreExecutableRestoreAllowed(portableFixture);
         }
         finally
         {
             System.Environment.SetEnvironmentVariable(DistributionEnvironmentVariable, previous, System.EnvironmentVariableTarget.Process);
-            if (!string.IsNullOrWhiteSpace(signedFixtureRoot))
-            {
-                try { System.IO.Directory.Delete(signedFixtureRoot, true); }
-                catch { }
-            }
         }
     }
 

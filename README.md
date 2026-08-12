@@ -34,7 +34,7 @@ The default path changes only the shortcut icon. Enhanced operations require an 
 
 AppIconChanger does not take ownership of `WindowsApps`, bypass ACLs, bypass code-signing checks, or force-edit protected system applications. MSIX/UWP targets and unsafe system launchers are diagnostics-only. Browser PWA handling updates the dedicated PWA icon source and shortcut; it does not patch Chrome or Edge itself.
 
-The Store/MSIX build enables a restricted safe mode. It does not expose desktop operations that require elevation or protected-file writes. See [STORE_SUBMISSION_zh-CN.md](STORE_SUBMISSION_zh-CN.md) for the current Store packaging boundary and remaining Partner Center requirements.
+The Store/MSIX build enables a restricted safe mode. It only changes user-directory shortcuts and dedicated Chrome/Edge PWA icon sources. It never elevates, patches/restores EXEs, writes runtime assets, or modifies protected/MSIX locations. See [STORE_SUBMISSION_zh-CN.md](STORE_SUBMISSION_zh-CN.md) for the packaging boundary and remaining Partner Center requirements.
 
 ## Architecture
 
@@ -81,7 +81,7 @@ For a publicly trusted non-Store candidate, use either the local OV/EV certifica
 Build a development MSIX after configuring package identity and signing inputs:
 
 ```powershell
-.\Build-StoreMsix.ps1 -PackageIdentityName 'AppIconChanger.Dev' -Publisher 'CN=AppIconChanger Development' -PackageVersion '0.3.3.0'
+.\Build-StoreMsix.ps1 -IdentityName 'AppIconChanger.Dev' -Publisher 'CN=AppIconChanger Development' -PackageVersion '0.3.4.0'
 ```
 
 ## Test

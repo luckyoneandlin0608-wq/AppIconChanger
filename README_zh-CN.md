@@ -12,6 +12,10 @@ Store / UWP / MSIX 快捷方式如果通过 `explorer.exe shell:AppsFolder\...` 
 
 当前版本：`0.3.2-beta-localization-v1`
 
+### Microsoft Store 版
+
+Store/MSIX 是与 GitHub 桌面完整版并行的安全发行线，不覆盖旧包。Store 版仅修改用户目录中的 `.lnk` 快捷方式，以及 Chrome/Edge PWA 的专用图标源、MD5 和快捷方式；EXE、Flutter/Electron 等运行时资产、深度资源扫描、受保护目录、UAC、自身图标和其他 MSIX/UWP 写入全部禁用。EXE 仍可识别和诊断，但不能应用或回滚程序本体。构建和 Partner Center 门禁见 `STORE_SUBMISSION_zh-CN.md`。
+
 ### 界面语言
 
 - 安装器启动后先选择“简体中文”或“English”，安装界面、主程序、Updater 与错误弹窗随后只显示所选语言；语言选择器本身保留双语，避免首次启动时无法辨认。

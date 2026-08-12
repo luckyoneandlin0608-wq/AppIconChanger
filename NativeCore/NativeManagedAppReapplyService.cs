@@ -39,6 +39,15 @@ internal static class NativeManagedAppReapplyService
         {
             throw new System.InvalidOperationException("Compatibility policy blocks reapply for " + detection.AppKind + ".");
         }
+        if (NativeDistributionService.IsStoreMode)
+        {
+            NativeDistributionService.EnsureStorePathAllowed(profile.InputPath, "modify");
+            bool shortcutInput = string.Equals(System.IO.Path.GetExtension(profile.InputPath), ".lnk", System.StringComparison.OrdinalIgnoreCase);
+            if (!shortcutInput || profile.PatchExe || profile.PatchRuntimeAssets || profile.ExperimentalAssets)
+            {
+                NativeDistributionService.EnsureStoreExecutableMutationAllowed(detection.ResolvedExe, "modify");
+            }
+        }
 
         string output;
         string backupFolder;

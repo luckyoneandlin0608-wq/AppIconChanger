@@ -228,7 +228,7 @@ internal static class NativeExeIconService
     public static NativeExeIconResult Restore(string inputPath, string selectedBackupFolder, bool refreshCache)
     {
         DetectionInfo info = ResolveSupportedTarget(inputPath);
-        NativeDistributionService.EnsureStorePathAllowed(info.ResolvedExe, "restore");
+        NativeDistributionService.EnsureStoreExecutableRestoreAllowed(info.ResolvedExe);
         string shortcutPath = string.Equals(System.IO.Path.GetExtension(inputPath), ".lnk", System.StringComparison.OrdinalIgnoreCase)
             ? System.IO.Path.GetFullPath(inputPath)
             : string.Empty;
@@ -396,7 +396,7 @@ internal static class NativeExeIconService
     {
         folder = ValidateBackupFolder(info, inputPath, folder);
         string backupExe = System.IO.Path.Combine(folder, System.IO.Path.GetFileName(info.ResolvedExe));
-        NativeDistributionService.EnsureStorePathAllowed(info.ResolvedExe, "restore");
+        NativeDistributionService.EnsureStoreExecutableRestoreAllowed(info.ResolvedExe);
         System.IO.File.Copy(backupExe, info.ResolvedExe, true);
         string shortcutBackup = System.IO.Path.Combine(folder, System.IO.Path.GetFileName(shortcutPath));
         if (!string.IsNullOrWhiteSpace(shortcutPath) && System.IO.File.Exists(shortcutBackup))
